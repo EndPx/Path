@@ -81,6 +81,13 @@ analysis; its specific environment requirements still need checking.
 trajectories, and verifier logs in the evaluator's run directory before changing
 the harness. This entry is not ready to submit.
 
+## Research for the planned experiments
+
+The [research pack](docs/research/README.md) collects primary papers and articles
+for input/output context mapping, PDF reading, and tool-augmented reasoning with
+independent verification. It includes evidence limits and candidate comparisons;
+no experiment or runtime change has been implemented from these notes.
+
 ## Official documentation
 
 - [Submission kit](https://github.com/google-research/ple/blob/main/kit/README.md)
