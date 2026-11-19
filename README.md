@@ -1,5 +1,7 @@
 # Submission template: Pi on Claude Opus 5.5
 
+Path EXP 3: **[Reasoning and verification experiment plan](docs/experiments/03-reasoning-verification.md)**. This branch contains the proposed workflow, diagnostics and measurements. See the [Path experiment overview](https://github.com/EndPx/Path/blob/main/docs/experiments/README.md) for baseline configuration and evaluation guidance.
+
 A working entry for the Physical-Engineering’s Last Exam harness competition: the [Pi](https://github.com/badlogic/pi-mono) coding agent calling `google-cloud/claude-opus-5-5`.
 
 ## Use it
