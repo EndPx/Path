@@ -1,0 +1,34 @@
+# EXP 4 — Cross-file document reasoning
+
+Implementation plan · 19 November 2026
+
+Can Pi resolve a missing interpretation by following evidence across files, returning to the original object, and updating dependent deliverables? This is one experiment combining document dependency graphs, iterative retrieval and multi-hop document reasoning.
+
+## Tiers describe prerequisites
+
+| Provisional tier | Example role in the decision |
+| --- | --- |
+| Tier 1 | A master legend defines a symbol. An equipment schedule supplies a specification on a separate branch. |
+| Tier 2 | A region on a device plan depends on the applicable legend to interpret the symbol and its position. |
+| Tier 3 | An installation detail combines the plan's location with the specification from the schedule. A takeoff or BOM can use that interpretation. |
+
+For this example, the evidence flows from **legend → plan → detail**, and independently from **schedule → detail**. An agent can open the detail first to discover its prerequisites. Tiers depend on the question and can change. Folder depth, reading order and iteration number each describe something different. Track the relation at file, sheet, page, table, symbol or region level as needed. Allow branches and cycles.
+
+## Repeat the map–read–update loop
+
+1. **Iteration 1: orient.** Inventory all inputs and assign an initial status to each. Identify candidate foundational sources and note specific uncertainties from the initial read. For example, record the exact region of symbol X whose definition is missing from the local legend.
+2. **Iteration 2: resolve a blocking question.** Follow a relevant reference to a candidate definition. Check its object, location, scope, discipline and revision, then return to the original plan region. Record the evidence location and revised interpretation. If the definition leaves the device type open, add the schedule as a new dependency.
+3. **Iteration 3 and later: follow branches and revisit consequences.** Use the remaining questions to choose the next read. If a governing addendum changes the interpretation for one area, update the map and revisit affected takeoff or BOM rows. Keep the previous and updated interpretation distinguishable. One iteration may traverse several tiers.
+4. **Stop with an explicit outcome.** Close a question when the material evidence is sufficient. Where conflicting sources, an exhausted budget or repeated reads yield no further progress, keep the unresolved question, both relevant references and its affected output. A cycle needs a new question or new evidence to justify another pass.
+
+Possible statuses include uninspected, relevant, needs a reference, sufficiently understood for this task, conflicting, inaccessible and outside scope. Each input receives a status. Deep reading is prioritized by its potential effect on the requested work. Establish the applicability of local and master legends from the sources.
+
+## Diagnostic and full-task comparison
+
+Compare **starter Pi** with **starter Pi + EXP 4** using a minimal per-task dependency map. Both can read files freely with the same model, reader and budget. Later compare EXP 1 alone with EXP 1 + EXP 4 to measure the effect of the iterative policy on a shared catalog.
+
+Choose a human-verified cross-file symbol from `data-hall-device-takeoff` and a control resolved on one sheet. Additional cases can cover branching references, a scoped revision, or missing evidence. Keep diagnostic answers outside the solver. Measure valid references found, correct application to the original object, impact on downstream rows, unresolved conflicts and new errors, along with reads, iterations, cost and runtime. Symbol X is illustrative.
+
+## Research basis
+
+[IRCoT](https://arxiv.org/html/2212.10509) and [Iter-RetGen](https://arxiv.org/html/2305.15294) use prior observations to inform later retrieval. [Asai et al.](https://arxiv.org/html/1911.10470) study linked evidence paths and adaptive depth. [AEC-Bench](https://arxiv.org/html/2603.29199) highlights the difference between locating a drawing reference and correctly grounding it in the intended object.

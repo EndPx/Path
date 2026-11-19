@@ -30,8 +30,11 @@ official template. The team's repository is [EndPx/Path](https://github.com/EndP
 | `template-pi-opus-v1.1.0` tag | Reference to the original starter using Pi 1.1.0 |
 | `v0.1.0-baseline-setup` tag | Reference to Path's prepared baseline setup; no measured score implied |
 
-Keep the reference branches and tags for comparisons. Develop experiments on
-new branches from `main`, and record each run's exact commit and configuration.
+The [four experiment plans](docs/experiments/README.md) describe the dedicated
+`exp/01-context-engineering`, `exp/02-pdf-drawing-reading`,
+`exp/03-reasoning-verification`, and `exp/04-cross-file-reasoning` branches.
+Each starts from `template/pi-opus`. Align its model configuration with the
+recorded Flash baseline before comparing runs.
 The original template branch retains upstream documentation, including outdated
 instructions; use this README and the current official kit for operational steps.
 
@@ -83,10 +86,9 @@ the harness. This entry is not ready to submit.
 
 ## Research for the planned experiments
 
-The [research pack](docs/research/README.md) collects primary papers and articles
-for input/output context mapping, PDF reading, and tool-augmented reasoning with
-independent verification. It includes evidence limits and candidate comparisons;
-no experiment or runtime change has been implemented from these notes.
+The [research pack](docs/research/README.md) collects the initial literature.
+The [experiment plan](docs/experiments/README.md) links all four current briefs,
+including cross-file reasoning, and defines the baseline and measurements.
 
 ## Official documentation
 

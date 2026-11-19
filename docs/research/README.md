@@ -1,10 +1,12 @@
-# Research for the three Path experiments
+# Initial research for Path experiments 1–3
 
 Reviewed on 17 November 2026. These notes support brainstorming and experiment
 selection. They do not select an architecture, install dependencies, or change
 the harness. No Path baseline or experiment has been measured.
 
-The agreed experiments are:
+See the [four current experiment plans](../experiments/README.md) for the
+implementation sequence, EXP 4 reading, and evaluation design. This initial
+research pack covers the following topics:
 
 1. Context engineering: map input documents, relationships, requirements, and
    expected output artifacts, inspired by Obsidian and Graphify.
