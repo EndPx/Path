@@ -17,7 +17,7 @@ A small example is a schedule entry that points back to the applicable predecess
 
 Prepare a miniature project with a current source, an older revision and a required deliverable that is initially missing. Check whether a reviewer can follow the agent's decision back to the right source and identify the outstanding output.
 
-Compare the unchanged Flash starter with the same starter plus the catalog/checklist on `frame-extension-method`. Count omitted applicable requirements, missing deliverables and incorrect source selections against a human-audited list kept outside the solver. Include catalog creation in token and runtime totals. If omissions persist, compare adding explicit requirement–evidence–output links against the catalog alone.
+Compare the unchanged Flash starter with the same starter plus the catalog/checklist on `cooling-water-flush-plan`, `eor-review-corrections` and `foundation-strategy`. Count omitted applicable requirements, missing deliverables and incorrect source selections against a human-audited list kept outside the solver. Include catalog creation in token and runtime totals. If omissions persist, compare adding explicit requirement–evidence–output links against the catalog alone.
 
 ## Research basis
 

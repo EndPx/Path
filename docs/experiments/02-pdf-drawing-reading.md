@@ -17,7 +17,7 @@ The harness and task files live in separate containers. Use the relay for permit
 
 Start with the same preselected pages or sheets for both readers. Use a small human-checked set covering a clear digital value, a merged header or footnote, a scan, a dense callout, objects on overlapping crops and a question with insufficient evidence. Review values **and their associations**, counting misses and duplicate objects separately.
 
-Use the PDFs in `engineers-estimate-check` and raster plans in `data-hall-device-takeoff` for public diagnostics. Compare the starter to selective text/table or overview/crop reading with matched model settings and budgets. Only then test the promising change on a full task with ordinary source selection. Record the official score alongside reading accuracy and cost.
+Use the PDFs and workbooks in `pre-application-capacity-response` and the raster plans in `data-hall-device-takeoff` for public diagnostics. Compare the starter to selective text/table or overview/crop reading with matched model settings and budgets. Test promising changes on full tasks with ordinary source selection. Include `data-hall-mep-routing` to measure whether visual reading improves the delivered routing solution. Record the official score alongside reading accuracy and cost.
 
 ## Research basis
 

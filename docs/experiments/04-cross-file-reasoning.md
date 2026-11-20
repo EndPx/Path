@@ -27,7 +27,7 @@ Possible statuses include uninspected, relevant, needs a reference, sufficiently
 
 Compare **starter Pi** with **starter Pi + EXP 4** using a minimal per-task dependency map. Both can read files freely with the same model, reader and budget. Later compare EXP 1 alone with EXP 1 + EXP 4 to measure the effect of the iterative policy on a shared catalog.
 
-Choose a human-verified cross-file symbol from `data-hall-device-takeoff` and a control resolved on one sheet. Additional cases can cover branching references, a scoped revision, or missing evidence. Keep diagnostic answers outside the solver. Measure valid references found, correct application to the original object, impact on downstream rows, unresolved conflicts and new errors, along with reads, iterations, cost and runtime. Symbol X is illustrative.
+Choose a human-verified cross-file symbol from `data-hall-device-takeoff` and a control resolved on one sheet. Use `cooling-water-flush-plan` and `eor-review-corrections` to test the same workflow on references across revisions and packages. Additional cases can cover branching references, a scoped revision, or missing evidence. Keep diagnostic answers outside the solver. Measure valid references found, correct application to the original object, impact on downstream rows, unresolved conflicts and new errors, along with reads, iterations, cost and runtime. Symbol X is illustrative.
 
 ## Research basis
 

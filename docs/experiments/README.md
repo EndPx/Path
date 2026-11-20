@@ -1,12 +1,12 @@
 # Path experiment plan
 
-Planning snapshot, 19 November 2026. Record an unchanged Pi + Gemini 3.8 Flash baseline before implementing or evaluating a change. Each experiment has one initial implementation. Add an ablation when a specific question about a component justifies the extra run.
+Planning snapshot, 20 November 2026. Record an unchanged Pi + Gemini 3.8 Flash baseline before implementing or evaluating a change. Each experiment has one initial implementation. Add an ablation when a specific question about a component justifies the extra run.
 
 | Experiment | First public diagnostic | What should change |
 | --- | --- | --- |
-| [EXP 1 — Context engineering](01-context-engineering.md) | Frame extension method | Fewer omitted requirements and deliverables |
-| [EXP 2 — PDF and drawing reading](02-pdf-drawing-reading.md) | Engineer's estimate and data hall device takeoff | More accurate units, headers, symbols and object associations |
-| [EXP 3 — Reasoning and verification](03-reasoning-verification.md) | Frame extension method | Fewer constraint violations or stale exported values |
+| [EXP 1 — Context engineering](01-context-engineering.md) | Cooling-water flush plan | Fewer omitted requirements and deliverables |
+| [EXP 2 — PDF and drawing reading](02-pdf-drawing-reading.md) | Data hall device takeoff and pre-application capacity response | More accurate units, headers, symbols and object associations |
+| [EXP 3 — Reasoning and verification](03-reasoning-verification.md) | Medium-voltage conveyance study | Fewer constraint violations or stale exported values |
 | [EXP 4 — Cross-file document reasoning](04-cross-file-reasoning.md) | Data hall device takeoff | Correct resolution and application of cross-file evidence |
 
 ## Baseline and integration
@@ -15,8 +15,31 @@ The four EXP branches start at the official Pi + Opus template. For a Flash comp
 
 1. Collect the starter output and identify the first material failure. Use synthetic or permitted public examples to test each proposed capability.
 2. Implement each experiment on its own branch. Pi's session entry point is `harness.py`. Its task file and shell operations go through `task-tools.ts` and the relay. Choose parser execution location with this boundary in mind. Keep working state local to the task and provide only requested deliverables to the grader.
-3. Compare against the same starter with matching model/provider, reasoning settings, judge, dataset revision, evaluator, CPU/RAM and budget. EXP 4 can be tested on its own. For the integration test, compare EXP 1 against EXP 1 + EXP 4 with the same reader. Repeat decision-critical comparisons and check transfer to another public task.
+3. Compare against the same starter with matching model/provider, reasoning settings, judge, dataset revision, evaluator, CPU/RAM and budget. EXP 4 can be tested on its own. For the integration test, compare EXP 1 against EXP 1 + EXP 4 with the same reader. Check transfer on the reserved tasks. Repetitions are optional when a specific result needs confirmation.
 4. Use declared task inputs and instructions during solving. Keep diagnostic labels, graders and committed reference artifacts outside the solving agent. Use the [official fair-play rules](https://github.com/google-research/ple/blob/main/docs/rules.md#fair-play).
+
+## Public task selection
+
+Start with one baseline run per selected task. The first wave uses automated graders. The eight development tasks each scored below 50% in the organizer's named [Pi + Claude Opus 5.5 reference run](https://github.com/physical-engineerings-last-exam/submission-template/blob/22c26a93a9e4974b16e4351faab0e860ff9fb24f/artifacts/manifest.json). These percentages describe that reference run. Path's comparison uses its own Flash baseline.
+
+| Wave | Public task | Pi + Opus reference | EXP | Grader |
+| --- | --- | ---: | --- | --- |
+| 1 | `data-hall-device-takeoff` | 38.26% | 2, 4 | Automated |
+| 1 | `cooling-water-flush-plan` | 46.13% | 1, 4 | Automated |
+| 1 | `mv-conveyance-study` | 35.34% | 3 | Automated |
+| 1 | `roof-deck-design` | 28.57% | 3 | Automated |
+| 2 | `pre-application-capacity-response` | 23.08% | 2 | LLM judge |
+| 2 | `eor-review-corrections` | 30.20% | 1, 4 | Checks + judge |
+| 2 | `foundation-strategy` | 0.00% | 1 | Checks + judge |
+| 2 | `data-hall-mep-routing` | 0.00% | 2, 3 | Automated |
+
+Reserve `data-center-site-model`, `solar-witness-test-package`, `fire-test-validation-memo` and `wind-diaphragm-shear` for transfer comparisons after choosing a configuration. This makes 12 public tasks in the initial plan. Use the full dev set for the final per-task coverage check. [Grader types and task IDs](https://github.com/google-research/ple/blob/8320f0402fdca9f42476607f72bcfd5271cd50c9/eval/dev_set.yaml)
+
+## Docker during local evaluation
+
+The evaluator creates a fresh serve container for each task with 2 CPUs, 4 GB of RAM, and a PID limit of 512. Linux counts live processes and threads toward that limit. The root is read-only and `/tmp` and `$HOME` each have a 1 GB writable mount. They last for the task and start fresh in the next container. The separate task container holds the project files. Evaluator output remains in the run directory on the host. [PLE container limits](https://github.com/google-research/ple/blob/8320f0402fdca9f42476607f72bcfd5271cd50c9/kit/README.md#resource-and-protocol-limits) · [Docker PID accounting](https://docs.docker.com/reference/cli/docker/container/stats/#description)
+
+Use `--tasks` to select the desired task IDs and `--trials 1` to run them sequentially. A local full-dev-set slot is sized for the largest selected task and its serve and egress containers, up to 6 CPUs and 16.25 GB of RAM. Record first-build and warm-run measurements separately because Docker's base and task images occupy additional disk space. [PLE evaluator for local runs](https://github.com/google-research/ple/blob/8320f0402fdca9f42476607f72bcfd5271cd50c9/eval/README.md#time-and-cost)
 
 ## Evidence per task and attempt
 

@@ -75,14 +75,14 @@ After credentials, budget, and task selection are agreed, run from `.local/ple/`
 ```bash
 uv run python -m kit check ../.. --env-file local.env
 uv run python eval/run.py ../.. --env-file local.env \
-  --tasks pre-application-capacity-response --trials 1 --no-export
+  --tasks data-hall-device-takeoff --trials 1 --no-export
 ```
 
-These commands can incur API costs. The pilot task is a candidate for process
-analysis; its specific environment requirements still need checking.
-`--no-export` preserves the inherited reference artifacts. Inspect results,
-trajectories, and verifier logs in the evaluator's run directory before changing
-the harness. This entry is not ready to submit.
+These commands can incur API costs. The pilot runs one takeoff task with
+automated grading, useful for EXP 2 and EXP 4. The [test plan](docs/experiments/README.md#public-task-selection)
+lists the rest of the development and transfer tasks. `--no-export` keeps this
+trial's deliverables in the evaluator's run directory alongside its results and
+logs. Inspect those files before changing the harness.
 
 ## Research for the planned experiments
 

@@ -17,7 +17,7 @@ Implement reusable checks for properties present in permitted inputs. The public
 
 Use three small fixtures: a valid schedule, a predecessor violation and a corrected schedule with a stale CSV in its final ZIP. Verify that the check accepts the first, localizes the second and detects the discrepancy in the third.
 
-Compare the starter and the proposed check on `frame-extension-method`. If the baseline already executes the arithmetic, start by measuring the extra value of checking. Track repairs, new regressions, final-artifact correctness, tokens and runtime. A future comparison can isolate artifact reopening if export failures recur.
+Compare the starter with a source-backed check on `mv-conveyance-study`, `roof-deck-design` and `data-hall-mep-routing`. Use the scheduling fixtures to test the verification workflow and select an applicable property for each public task from its instructions and baseline output. Examples include workbook totals or units, consistency across deliverables, and routing geometry. If the baseline already executes the arithmetic, start by measuring the extra value of checking. Track repairs, new regressions, final-artifact correctness, tokens and runtime.
 
 ## Research basis
 
