@@ -1,0 +1,160 @@
+import { Type, type Static } from "typebox";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+
+const MAX_ROUNDS = 8;
+const id = Type.String({ minLength: 1, maxLength: 100 });
+const path = Type.String({ minLength: 1, maxLength: 1024 });
+const context = Type.String({ minLength: 1, maxLength: 800 });
+const status = Type.Union([
+	Type.Literal("uninspected"), Type.Literal("relevant"), Type.Literal("needs_reference"),
+	Type.Literal("understood"), Type.Literal("conflict"), Type.Literal("out_of_scope"),
+	Type.Literal("inaccessible"),
+]);
+const file = Type.Object({ path, status });
+const node = Type.Object({
+	id, path, location: context, status,
+	tier: Type.Optional(Type.Integer({ minimum: 1, maximum: 3 })),
+	question: Type.Optional(context), evidence: Type.Optional(context),
+	interpretation: Type.Optional(context), scope: Type.Optional(context),
+	revision: Type.Optional(context), affectedOutputs: Type.Optional(Type.Array(context, { maxItems: 12 })),
+});
+const link = Type.Object({
+	prerequisite: id, dependent: id,
+	relation: Type.Union([Type.Literal("requires"), Type.Literal("supersedes")]),
+});
+const parameters = Type.Object({
+	action: Type.Union([Type.Literal("inspect"), Type.Literal("record"), Type.Literal("finish")]),
+	includeFiles: Type.Optional(Type.Boolean()), node: Type.Optional(id),
+	files: Type.Optional(Type.Array(file, { maxItems: 100 })),
+	nodes: Type.Optional(Type.Array(node, { maxItems: 20 })),
+	links: Type.Optional(Type.Array(link, { maxItems: 30 })),
+	removeLinks: Type.Optional(Type.Array(link, { maxItems: 30 })),
+	reviewedOutputs: Type.Optional(Type.Array(context, { maxItems: 20 })),
+	reason: Type.Optional(Type.Union([Type.Literal("sufficient_evidence"), Type.Literal("no_progress"), Type.Literal("budget")])),
+});
+
+export function registerDependencyMap(pi: ExtensionAPI, inventory: () => Promise<string[]>) {
+	// A Pi subprocess handles a single task. The tool survives context compaction.
+	let files: Map<string, Static<typeof status>> | undefined;
+	let inventoryUnavailable = false;
+	let nodes = new Map<string, Static<typeof node>>();
+	let links = new Map<string, Static<typeof link>>();
+	let pending = new Set<string>();
+	const revisions: { node: string; previous: string; current: string | undefined }[] = [];
+	let rounds = 0;
+	let stop: string | undefined;
+	const result = (value: object) => ({content: [{type: "text" as const, text: JSON.stringify(value)}], details: undefined});
+	const summary = () => ({
+		rounds, remaining_rounds: MAX_ROUNDS - rounds, stop,
+		open: [...nodes.values()].filter(n => ["needs_reference", "conflict", "inaccessible"].includes(n.status))
+			.map(n => ({id:n.id, path:n.path, question:n.question, status:n.status})),
+		tiers: [...nodes.values()].map(n => ({id:n.id, path:n.path, tier:n.tier, status:n.status})),
+		links: [...links.values()],
+		pending_outputs: [...pending],
+	});
+
+	pi.registerTool({
+		name: "dependency_map",
+		label: "Cross-file dependency map",
+		description: "Inspect, update, or close the task-local tier map. Record a round after reading evidence. Links point from prerequisites to dependent regions and may branch or cycle.",
+		promptSnippet: "Keep a provisional tier map and follow source references for unresolved task questions",
+		promptGuidelines: [
+			"Begin with dependency_map inspect(includeFiles=true). Use the project inventory for orientation and add permitted files discovered later.",
+			"Record the first round with likely foundational Tier 1 sources, dependent Tier 2 regions and Tier 3 inputs that combine branches when identifiable. A tier expresses a prerequisite for the specific decision.",
+			"For later rounds choose a consequential open question, follow the applicable file reference, check scope and revision, then return to the original region. Record evidence and links. Use removeLinks to retract a relationship that new evidence disproves. Revisit affected outputs when an interpretation changes and record reviewedOutputs after checking them.",
+			"Finish when evidence suffices, no useful progress remains, or budget is exhausted. Keep unresolved conflicts and missing evidence visible. Continue assembling the deliverable using sufficient evidence.",
+		],
+		parameters,
+		executionMode: "sequential",
+		async execute(_id, args, signal) {
+			if (signal?.aborted) throw new Error("Operation aborted");
+			if (!files) {
+				try {
+					files = new Map((await inventory()).map(p => [p, "uninspected"]));
+				} catch {
+					files = new Map();
+					inventoryUnavailable = true;
+				}
+			}
+			if (signal?.aborted) throw new Error("Operation aborted");
+			if (args.action === "inspect") {
+				return result({...summary(), inventory_unavailable: inventoryUnavailable,
+					files: args.includeFiles ? [...files].map(([path, status]) => ({path,status})) : undefined,
+					node: args.node ? nodes.get(args.node) : undefined,
+					revisions: args.node ? revisions.filter(r => r.node === args.node) : undefined});
+			}
+			if (args.action === "finish") {
+				if (!args.reason) throw new Error("Specify why the investigation is finished");
+				stop ??= args.reason;
+				return result(summary());
+			}
+			if (stop) return result(summary());
+
+			const nextFiles = new Map(files);
+			const nextNodes = new Map(nodes);
+			const nextLinks = new Map(links);
+			const nextPending = new Set(pending);
+			const newRevisions = [];
+			const changedRegions = new Set<string>();
+			for (const f of args.files ?? []) nextFiles.set(f.path, f.status);
+			for (const record of args.nodes ?? []) {
+				if ((record.status === "needs_reference" || record.status === "conflict") && !record.question) {
+					throw new Error("Record the unresolved question on a region needing a reference or conflict resolution");
+				}
+				const old = nextNodes.get(record.id);
+				if (old?.interpretation && old.interpretation !== record.interpretation) {
+					newRevisions.push({node:record.id, previous:old.interpretation, current:record.interpretation});
+				}
+				if (old && (old.interpretation !== record.interpretation || old.scope !== record.scope ||
+						old.revision !== record.revision || old.status !== record.status)) changedRegions.add(record.id);
+				if (!nextFiles.has(record.path)) nextFiles.set(record.path, "uninspected");
+				nextNodes.set(record.id, record);
+			}
+			for (const edge of args.removeLinks ?? []) {
+				if (nextLinks.delete(JSON.stringify([edge.prerequisite, edge.dependent, edge.relation]))) {
+					changedRegions.add(edge.dependent);
+				}
+			}
+			for (const edge of args.links ?? []) {
+				if (!nextNodes.has(edge.prerequisite) || !nextNodes.has(edge.dependent)) {
+					throw new Error("Record both linked regions before connecting them");
+				}
+				nextLinks.set(JSON.stringify([edge.prerequisite, edge.dependent, edge.relation]), edge);
+			}
+			for (const out of args.reviewedOutputs ?? []) {
+				if (!pending.has(out)) throw new Error("Only mark previously pending outputs as reviewed");
+				nextPending.delete(out);
+			}
+			// Visit each affected region once, including when references form a cycle.
+			for (const region of changedRegions) {
+				for (const out of nodes.get(region)?.affectedOutputs ?? []) nextPending.add(out);
+				for (const out of nextNodes.get(region)?.affectedOutputs ?? []) nextPending.add(out);
+				for (const edge of nextLinks.values()) {
+					if (edge.relation === "requires" && edge.prerequisite === region) changedRegions.add(edge.dependent);
+				}
+			}
+			// shortcut: cap a task-local map, split future investigations by decision if this is too small.
+			if (nextFiles.size > 600 || nextNodes.size > 100 || nextLinks.size > 200) {
+				throw new Error("Map limit reached. Focus on outstanding decisions or finish with the budget reason.");
+			}
+			const canonical = (value: unknown) => JSON.stringify(value, (_key, item) =>
+				item && typeof item === "object" && !Array.isArray(item)
+					? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b)))
+					: item);
+			const same = (before: Map<string, unknown>, after: Map<string, unknown>) =>
+				before.size === after.size && [...before].every(([key, val]) => canonical(val) === canonical(after.get(key)));
+			if (same(files, nextFiles) && same(nodes, nextNodes) && same(links, nextLinks) &&
+					pending.size === nextPending.size && [...pending].every(v => nextPending.has(v))) {
+				stop = "no_progress";
+				return result(summary());
+			}
+			files = nextFiles;
+			nodes = nextNodes;
+			links = nextLinks;
+			pending = nextPending;
+			revisions.push(...newRevisions);
+			if (++rounds >= MAX_ROUNDS) stop = "budget";
+			return result(summary());
+		},
+	});
+}

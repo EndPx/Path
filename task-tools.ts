@@ -28,6 +28,7 @@ import {readFile} from 'node:fs/promises';
 import http from 'node:http';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
+import { registerDependencyMap } from "./dependency-map.ts";
 
 const RELAY = process.env.TASK_RELAY_URL ?? "";
 const WORKDIR = process.env.TASK_WORKDIR ?? "/";
@@ -141,6 +142,25 @@ export function isLocalTemp(p: string, tmp: string): boolean {
  */
 // tslint:disable-next-line:no-default-export
 export default function registerTaskTools(pi: ExtensionAPI) {
+	registerDependencyMap(pi, async () => {
+		const roots = [...new Set(["/filesystem", "/app", WORKDIR])].filter(
+			p => p.startsWith("/") && p !== "/" &&
+				!p.split("/").some(part => ["..", "tests", "grader", "graders", "verifier", "artifacts", "reference_answers"].includes(part.toLowerCase())),
+		);
+		const command = [
+			`for root in ${roots.map(quote).join(" ")}; do`,
+			'  [ -d "$root" ] && [ "$(realpath -e -- "$root")" = "$root" ] || continue',
+			'  find -P "$root" -maxdepth 6 \\( -type d \\( -iname tests -o -iname grader -o -iname graders -o -iname verifier -o -iname artifacts -o -iname reference_answers -o -iname .git -o -iname .apps_data -o -iname output -o -iname outputs \\) -prune \\) -o \\( -type f ! -iname ".env" ! -iname ".env.*" -print0 \\) || exit',
+			"done",
+		].join("\n");
+		const r = await relay("exec", {command, timeout_sec: 8});
+		if (r.exit_code !== 0 || r.truncated || r.timed_out) throw new Error("Initial scan incomplete");
+		const paths = [...new Set((r.output ?? "").split("\0").filter(Boolean))].sort();
+		if (paths.length > 400 || Buffer.byteLength(JSON.stringify(paths)) > 24_000) {
+			throw new Error("Initial scan exceeds the catalog limit");
+		}
+		return paths;
+	});
 	// pi saves a long command's output to a local temp file and points the model at it; reads of that file stay local.
 	const isLocal = (p: string) => isLocalTemp(p, tmpdir());
 
