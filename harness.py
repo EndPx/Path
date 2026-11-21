@@ -41,6 +41,7 @@ import subprocess
 import tempfile
 from typing import Any
 
+import context_engineering
 import taskbridge
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -250,6 +251,9 @@ async def solve(session: taskbridge.Session) -> str:
     )
     agent_dir.mkdir()
     work.mkdir()
+    catalog = work / "input-catalog.json"
+    notes = work / "work-notes.md"
+    context_note = await context_engineering.prepare(session, catalog, notes)
     async with taskbridge.Relay(session) as relay:
       env = relay.env()
       env.update(
@@ -259,6 +263,8 @@ async def solve(session: taskbridge.Session) -> str:
           PI_TELEMETRY="0",
           NODE_NO_WARNINGS="1",
           TASK_WORKDIR=session.workdir,
+          PATH_INPUT_CATALOG=str(catalog),
+          PATH_WORK_NOTES=str(notes),
       )
       name, model = await asyncio.to_thread(
           configure, agent_dir, relay, session, env
@@ -282,7 +288,7 @@ async def solve(session: taskbridge.Session) -> str:
           "--thinking",
           THINKING,
           "--append-system-prompt",
-          NOTE.format(workdir=session.workdir),
+          NOTE.format(workdir=session.workdir) + "\n\n" + context_note,
       ]
       run = Run(session, model)
       done = await taskbridge.run_process(
