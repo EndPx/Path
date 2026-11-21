@@ -15,9 +15,15 @@ Implement reusable checks for properties present in permitted inputs. The public
 
 ## Diagnostic and full-task comparison
 
+### Implemented capability
+
+The branch implements `verify_table` for CSV and XLSX files, including exact members inside a ZIP. It reopens the requested file through the relay and checks either numeric finish-to-start dependencies from a separate source table or a decimal sum against a source-derived total and tolerance. It reports source, output location and actual versus required values. Workbook values are read from saved cells. Missing formula caches are reported as unchecked when a required value cannot be parsed. Pi uses the existing shell for calculation and the verifier for candidate and final-file checks. Geometry and other engineering verification still require task-derived checks.
+
+### Comparison plan
+
 Use three small fixtures: a valid schedule, a predecessor violation and a corrected schedule with a stale CSV in its final ZIP. Verify that the check accepts the first, localizes the second and detects the discrepancy in the third.
 
-Compare the starter and the proposed check on `frame-extension-method`. If the baseline already executes the arithmetic, start by measuring the extra value of checking. Track repairs, new regressions, final-artifact correctness, tokens and runtime. A future comparison can isolate artifact reopening if export failures recur.
+Compare the starter with a source-backed check on `mv-conveyance-study`, `roof-deck-design` and `data-hall-mep-routing`. Use the scheduling fixtures to test the verification workflow and select an applicable property for each public task from its instructions and baseline output. Examples include workbook totals or units, consistency across deliverables, and routing geometry. If the baseline already executes the arithmetic, start by measuring the extra value of checking. Track repairs, new regressions, final-artifact correctness, tokens and runtime.
 
 ## Research basis
 

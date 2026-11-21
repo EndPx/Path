@@ -38,6 +38,7 @@ import os
 import pathlib
 import shutil
 import subprocess
+import sys
 import tempfile
 from typing import Any
 
@@ -259,6 +260,7 @@ async def solve(session: taskbridge.Session) -> str:
           PI_TELEMETRY="0",
           NODE_NO_WARNINGS="1",
           TASK_WORKDIR=session.workdir,
+          PATH_TOOL_PYTHON=sys.executable,
       )
       name, model = await asyncio.to_thread(
           configure, agent_dir, relay, session, env

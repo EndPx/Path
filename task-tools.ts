@@ -28,6 +28,7 @@ import {readFile} from 'node:fs/promises';
 import http from 'node:http';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
+import { registerTableVerifier } from "./table-verifier.ts";
 
 const RELAY = process.env.TASK_RELAY_URL ?? "";
 const WORKDIR = process.env.TASK_WORKDIR ?? "/";
@@ -153,6 +154,7 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 	const writeOp = async (p: string, content: string) => {
 		await relay("write_file", { path: p, content_b64: Buffer.from(content).toString("base64") });
 	};
+	registerTableVerifier(pi, readOp);
 	// No separate access check: readOp and writeOp report a missing or unwritable file, one round trip fewer.
 	const access = async () => {};
 	// tslint:disable-next-line:no-any
