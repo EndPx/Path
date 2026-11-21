@@ -6,7 +6,7 @@ A working entry for the Physical-Engineering’s Last Exam harness competition: 
 
 ## Use it
 
-1. Click **Use this template**. Public works. Make it private if you add a `.env` with API keys or want to keep your code to yourself, and install the [PLE-submission](https://github.com/apps/ple-submission) app on it.
+1. Keep API keys in a local environment file outside the repository. This branch implements layout-preserving PDF text and source-linked drawing views. See the [experiment brief](docs/experiments/02-pdf-drawing-reading.md) for its scope and research references.
 2. Clone it next to the competition repository and set `name` in `submission.yaml`.
 3. From the competition repository, check the entry and run the dev set (a `google-cloud` model needs a local proxy, see `docs/models.md`):
    ```bash

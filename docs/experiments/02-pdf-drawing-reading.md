@@ -15,9 +15,15 @@ The harness and task files live in separate containers. Use the relay for permit
 
 ## Diagnostic and full-task comparison
 
+### Implemented capability
+
+The branch implements `read_document_view`. It returns native PDF layout text with its page number, or a PNG overview or normalized crop with source coordinates. Pinned pypdf, PDFium and Pillow run in the serve container using bytes obtained through the existing file relay. Image-only pages are identified by the absence of native text, so Pi can switch to a visual view. Crop output is limited to 1,600 pixels on its longest edge. The starter's file transfer limit also applies. OCR engine selection and measured PLE performance remain future evaluations.
+
+### Comparison plan
+
 Start with the same preselected pages or sheets for both readers. Use a small human-checked set covering a clear digital value, a merged header or footnote, a scan, a dense callout, objects on overlapping crops and a question with insufficient evidence. Review values **and their associations**, counting misses and duplicate objects separately.
 
-Use the PDFs in `engineers-estimate-check` and raster plans in `data-hall-device-takeoff` for public diagnostics. Compare the starter to selective text/table or overview/crop reading with matched model settings and budgets. Only then test the promising change on a full task with ordinary source selection. Record the official score alongside reading accuracy and cost.
+Use the PDFs and workbooks in `pre-application-capacity-response` and the raster plans in `data-hall-device-takeoff` for public diagnostics. Compare the starter to selective text/table or overview/crop reading with matched model settings and budgets. Test promising changes on full tasks with ordinary source selection. Include `data-hall-mep-routing` to measure whether visual reading improves the delivered routing solution. Record the official score alongside reading accuracy and cost.
 
 ## Research basis
 
