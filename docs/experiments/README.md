@@ -41,6 +41,13 @@ The evaluator creates a fresh serve container for each task with 2 CPUs, 4 GB of
 
 Use `--tasks` to select the desired task IDs and `--trials 1` to run them sequentially. A local full-dev-set slot is sized for the largest selected task and its serve and egress containers, up to 6 CPUs and 16.25 GB of RAM. Record first-build and warm-run measurements separately because Docker's base and task images occupy additional disk space. [PLE evaluator for local runs](https://github.com/google-research/ple/blob/8320f0402fdca9f42476607f72bcfd5271cd50c9/eval/README.md#time-and-cost)
 
+### VPS startup smoke · 22 November 2026
+
+- **Tested revisions.** Path `baseline/pi-flash` at `bea3df919f40073568ba7345e19c26e15427ff00` and PLE kit at `8320f0402fdca9f42476607f72bcfd5271cd50c9`, on the Ubuntu 24.04 team VPS with 4 vCPU and Docker 29.3.1.
+- **Build passed.** From the pinned PLE checkout, `uv run python -m kit validate ../path` and `uv run python -m kit build ../path --work ../work` succeeded. The kit produced a 139 MiB compressed bundle.
+- **Synthetic task passed.** The built serve image ran as UID 1000 with a read-only root, 2 CPUs, 4 GiB RAM, 512 PIDs and 1 GiB writable mounts for `/tmp` and `$HOME`. With Docker networking disabled, an in-container Gemini API fixture returned one Pi `write` tool call and a final summary. A WebSocket client verified the `write_file` request for `/app/hello.txt`, saved and checked the exact bytes, and received `done`. The final run completed in 3 seconds including container startup.
+- **Pending.** Live Gemini access, evaluator egress, full `kit check`, and scored public tasks. The smoke used local fixtures and produced no PLE baseline score.
+
 ## Evidence per task and attempt
 
 Record the branch/commit, task, model, judge, dataset and evaluator revisions. Save the delivered output and inspect the public trial's trajectory and verifier feedback where available. From `results.json` capture measured/status, normalized score, raw reward, agent seconds and the reported input/output/cache token counts. Missing usage is unknown. Pi includes cache reads in the total input count. Estimate model cost with a recorded provider tariff and account for judge charges separately.
