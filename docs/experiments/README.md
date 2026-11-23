@@ -48,6 +48,12 @@ Use `--tasks` to select the desired task IDs and `--trials 1` to run them sequen
 - **Synthetic task passed.** The built serve image ran as UID 1000 with a read-only root, 2 CPUs, 4 GiB RAM, 512 PIDs and 1 GiB writable mounts for `/tmp` and `$HOME`. With Docker networking disabled, an in-container Gemini API fixture returned one Pi `write` tool call and a final summary. A WebSocket client verified the `write_file` request for `/app/hello.txt`, saved and checked the exact bytes, and received `done`. The final run completed in 3 seconds including container startup.
 - **Pending.** Live Gemini access, evaluator egress, full `kit check`, and scored public tasks. The smoke used local fixtures and produced no PLE baseline score.
 
+### NVIDIA API pilot · 23 November 2026
+
+One NVIDIA playground request with reasoning enabled reported 228.88 s to first token and 230.29 s total. This is a single browser observation. At the same latency, 60 sequential requests would take about 3 h 50 min before tool work and retries, within a 6-hour task limit but with less time for producing deliverables. [NVIDIA latency metrics](https://docs.nvidia.com/nim/benchmarking/llm/metrics) · [PLE task limits](https://github.com/google-research/ple/blob/8320f0402fdca9f42476607f72bcfd5271cd50c9/eval/README.md#time-and-cost)
+
+The pilot starts with a streaming API request from the VPS. Verify that a tool call completes and the model can use the resulting tool response to finish. If that passes, run one public task with `--trials 1` and record the exact endpoint, model, reasoning setting, request count, model wait, retries, task runtime, and score. An NVIDIA pilot is a local experiment. Stage 2 uses the sponsored model declared in `submission.yaml`. [PLE model guide](https://ple-bench.com/competition/guide#models)
+
 ## Evidence per task and attempt
 
 Record the branch/commit, task, model, judge, dataset and evaluator revisions. Save the delivered output and inspect the public trial's trajectory and verifier feedback where available. From `results.json` capture measured/status, normalized score, raw reward, agent seconds and the reported input/output/cache token counts. Missing usage is unknown. Pi includes cache reads in the total input count. Estimate model cost with a recorded provider tariff and account for judge charges separately.
