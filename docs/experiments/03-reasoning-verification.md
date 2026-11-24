@@ -27,4 +27,12 @@ Compare the starter with a source-backed check on `mv-conveyance-study`, `roof-d
 
 ## Research basis
 
-[PAL](https://arxiv.org/html/2211.10435v2) studies interpreter execution. [Program of Thoughts](https://arxiv.org/html/2211.12588v4) distinguishes incorrect values from incorrect logic. [LLM-Modulo](https://arxiv.org/html/2411.14484v1) compares forms of constraint feedback. Its benchmark-provided critics differ from checks Path must derive from allowed inputs.
+| Source | Finding or practice | Path design decision |
+| --- | --- | --- |
+| [PAL](https://arxiv.org/html/2211.10435v2) and [Program of Thoughts](https://arxiv.org/html/2211.12588v4) | Both delegate numerical computation to an interpreter. The PoT error analysis also separates incorrect input values from incorrect calculation logic. | Run calculations through the existing shell. Recheck sources and units independently before relying on computed values. |
+| [LLM-Modulo planning](https://arxiv.org/html/2411.14484v1) | An external verifier checks the proposed plan and gives feedback for targeted revision. | Return the failed rule, source, output location, and actual versus required values using a check derived from allowed task inputs. |
+| [PLE, §5.3](https://arxiv.org/html/2610.30537#S5.SS3) | The authors report that Opus 5.5 with Claude Code satisfied 91% of constraints on average on co-authored items, while 41.3% of items cleared every hard constraint. | Reopen the final deliverable and record which properties passed, failed, or could not be checked. Measure coverage and correctness as separate outcomes. |
+
+## Evidence to collect
+
+The current implementation checks table totals and finish-to-start precedence when Pi invokes `verify_table`. Test it first on a table or schedule with an independent expected value. Track whether each failing check leads to a repair that survives export, and whether the repair changes other rows. If traces show Pi skipping the final check, compare the current version with a pre-completion check as a separate ablation. The existing verifier does not check routing geometry. The effect on scored PLE tasks remains unmeasured.
