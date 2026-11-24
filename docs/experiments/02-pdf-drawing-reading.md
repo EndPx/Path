@@ -27,4 +27,12 @@ Use the PDFs and workbooks in `pre-application-capacity-response` and the raster
 
 ## Research basis
 
-[OmniDocBench](https://arxiv.org/html/2412.07626v2) distinguishes text, tables, formula and reading order. [DrawingVQA](https://arxiv.org/html/2607.15418) examines object association failures. [LED-BENCH, section 4.4](https://arxiv.org/html/2610.19571#S4.SS4) compares full sheets and crops. Their results motivate testing both accuracy and overhead with Flash.
+| Source | Finding or practice | Path design decision |
+| --- | --- | --- |
+| [OmniDocBench](https://arxiv.org/html/2412.07626v2) | Its evaluation separates text, tables, formulas, layout, and reading order. A correct string can still lose its place or meaning in the document. | Return PDF text with page provenance and retain a visual view for checking table associations and footnotes. |
+| [DrawingVQA, error analysis](https://arxiv.org/html/2607.15418#A7) | Construction drawings require grounding a symbol or note in the correct object and location. Recognition and spatial association can fail independently. | Keep normalized crop coordinates tied to the displayed sheet. Evaluate the callout together with the object it describes and reconcile duplicate observations across crops. |
+| [LED-BENCH, §4.4](https://arxiv.org/html/2610.19571#S4.SS4) | The paper reports 36.38% for whole-sheet answering and 49.34% with fixed overlapping crops on its reported comparison. Other rereading strategies vary by discipline. | Offer overview and selective detail crops, then measure object-level accuracy and rendering overhead on the same pages. The current tool accepts requested boxes. |
+
+## Evidence to collect
+
+Check that a known PNG reaches the model and can be interpreted through the exact API adapter under test. Keep the model, provider, input modalities, and task budget matched between the starter and EXP 2. Report transport failures separately from reading errors. Record the source location, object, value, and unit before assessing the final deliverable. The published crop scores describe LED-BENCH. Path's PLE score and cost deltas still need measurement.
