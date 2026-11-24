@@ -38,9 +38,11 @@ import os
 import pathlib
 import shutil
 import subprocess
+import sys
 import tempfile
 from typing import Any
 
+import context_engineering
 import taskbridge
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -68,7 +70,14 @@ NOTE = (
     " access. Read the whole instruction and the files it points to, put every"
     " deliverable exactly where and in the format the instruction asks, and"
     " check what you wrote. When you are done, reply with a short summary of"
-    " what you delivered and where."
+    " what you delivered and where.\n\n"
+    "For tasks that require interpreting engineering drawings or scanned sheets,"
+    " use read_document_view with mode=overview on the first visual read of each"
+    " relevant sheet. Use mode=detail with a tight box before relying on any"
+    " dimension, symbol, label, or callout that is unclear in the overview."
+    " Read only the regions needed for the deliverable. If the tool fails or the"
+    " detail is still unreadable, use another available method and record which"
+    " values you could not verify."
 )
 
 
@@ -250,6 +259,9 @@ async def solve(session: taskbridge.Session) -> str:
     )
     agent_dir.mkdir()
     work.mkdir()
+    catalog = work / "input-catalog.json"
+    notes = work / "work-notes.md"
+    context_note = await context_engineering.prepare(session, catalog, notes)
     async with taskbridge.Relay(session) as relay:
       env = relay.env()
       env.update(
@@ -259,6 +271,9 @@ async def solve(session: taskbridge.Session) -> str:
           PI_TELEMETRY="0",
           NODE_NO_WARNINGS="1",
           TASK_WORKDIR=session.workdir,
+          PATH_TOOL_PYTHON=sys.executable,
+          PATH_INPUT_CATALOG=str(catalog),
+          PATH_WORK_NOTES=str(notes),
       )
       name, model = await asyncio.to_thread(
           configure, agent_dir, relay, session, env
@@ -282,7 +297,7 @@ async def solve(session: taskbridge.Session) -> str:
           "--thinking",
           THINKING,
           "--append-system-prompt",
-          NOTE.format(workdir=session.workdir),
+          NOTE.format(workdir=session.workdir) + "\n\n" + context_note,
       ]
       run = Run(session, model)
       done = await taskbridge.run_process(
