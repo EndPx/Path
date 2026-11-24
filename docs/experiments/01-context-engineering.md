@@ -21,4 +21,12 @@ Compare the unchanged Flash starter with the same starter plus the catalog/check
 
 ## Research basis
 
-[Anthropic on just-in-time context](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) motivates selective reading. [ACE](https://arxiv.org/html/2510.04618v3) motivates incremental updates. The [NASA requirements matrix](https://www.nasa.gov/reference/system-engineering-handbook-appendix/) provides a precedent for mapping each requirement to its source and planned verification.
+| Source | Finding or practice | Path design decision |
+| --- | --- | --- |
+| [Anthropic, Effective context engineering for AI agents](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) | A just-in-time agent keeps lightweight pointers and opens the underlying material when it needs the evidence. On-demand exploration also costs tool calls. | Build a shallow file catalog and let Pi open original sources as needed. Track file reads and context cost alongside completeness. |
+| [Agentic Context Engineering, §3.1](https://arxiv.org/html/2510.04618v3#S3.SS1) | Itemized entries make local updates and selective retrieval possible. ACE evaluates this within a broader workflow that adapts a playbook across examples. | Keep editable notes scoped to one task. Pi updates the decision or requirement entry as new evidence appears. |
+| [NASA Systems Engineering Handbook, Appendix D](https://www.nasa.gov/reference/system-engineering-handbook-appendix/) | A requirements verification matrix identifies each binding requirement, its source, and its verification approach. | Ask Pi to trace binding requirements from the source to the requested deliverable and keep the verification status separate from the write status. |
+
+## Implementation and evidence
+
+`context_engineering.py` creates a bounded path catalog and a notes file in the task's scratch directory. Pi can read the catalog and update its notes through the existing file tools. The checklist and source links are agent-maintained. Synthetic checks establish that these files are accessible during the run. The PLE hypothesis is that this workflow reduces omissions at a matched model and budget. That effect still needs a scored comparison.
