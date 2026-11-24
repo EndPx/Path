@@ -4,6 +4,39 @@ Implementation plan · 19 November 2026
 
 Can Pi deliver more complete engineering work when it keeps a small, task-local input catalog and output checklist?
 
+## Getting started
+
+Use an Ubuntu VPS or Linux machine with Docker and uv. From an empty working directory, clone the evaluator beside the two Path checkouts. Authenticate to GitHub if your account needs it.
+
+```bash
+git clone --branch template/pi-opus --single-branch https://github.com/EndPx/Path.git starter
+git clone --branch exp/01-context-engineering --single-branch https://github.com/EndPx/Path.git experiment
+git clone https://github.com/google-research/ple.git ple
+git -C ple checkout --detach 8320f0402fdca9f42476607f72bcfd5271cd50c9
+uv tool install harbor==0.20.0 --with websockets
+```
+
+Set the same model and provider in both local copies of `submission.yaml`. The template defaults to Opus 5.5. For a direct Flash pilot with a billing-enabled AI Studio project, use `model_api: gemini/gemini-3.8-flash` and supply `GEMINI_API_KEY`. A `google-cloud/` declaration instead uses the PLE model proxy. Keep model credentials and `HF_TOKEN` in a private, owner-readable `path-pilot.env` file alongside `ple/`, `starter/`, and `experiment/`. You can use Hugging Face CLI login in place of `HF_TOKEN`. If the required credentials are already configured in the shell, omit `--env-file`. See the [model guide](https://github.com/google-research/ple/blob/8320f0402fdca9f42476607f72bcfd5271cd50c9/docs/models.md) for other providers. Use an endpoint whose data terms fit the dev set.
+
+Start with `cooling-water-flush-plan`. It uses an automated grader. Its task container requests 4 CPUs and 8 GiB RAM, so account for the separate serve and egress containers when checking available VPS resources. Use the same dataset revision, reasoning settings, and resource limits in both runs.
+
+```bash
+cd ple
+uv run python -m kit validate ../starter
+uv run python -m kit validate ../experiment
+run_tag=$(date -u +%Y%m%dT%H%M%SZ)
+uv run python eval/run.py ../starter --env-file ../path-pilot.env \
+  --tasks cooling-water-flush-plan --trials 1 --attempts 1 --no-export \
+  --out "runs/exp01-starter-$run_tag"
+uv run python eval/run.py ../experiment --env-file ../path-pilot.env \
+  --tasks cooling-water-flush-plan --trials 1 --attempts 1 --no-export \
+  --out "runs/exp01-experiment-$run_tag"
+```
+
+Validation checks configuration without calling a model. The scored commands may incur model charges. Use the same recorded model and dataset revision when comparing results. Open each run's `results.json` for score, runtime, and token usage, and its local trajectory and artifacts to see what changed. `--no-export` keeps the run outputs outside the entry. [Evaluator guide](https://github.com/google-research/ple/blob/8320f0402fdca9f42476607f72bcfd5271cd50c9/eval/README.md#run-the-dev-set)
+
+Compare the final procedure with the requirements you annotated from allowed sources. In the trajectory, check whether Pi used the catalog, updated its checklist, and addressed steps that the starter omitted.
+
 ## First implementation
 
 1. Read the task instruction and record the required destination, format, named archive members and requested content. Keep an unknown field open until a permitted source establishes it.
