@@ -4,6 +4,39 @@ Implementation plan · 19 November 2026
 
 Can feedback about an identifiable engineering error improve the candidate and the file eventually delivered?
 
+## Getting started
+
+Use an Ubuntu VPS or Linux machine with Docker and uv. From an empty working directory, clone the evaluator beside the two Path checkouts. Authenticate to GitHub if your account needs it.
+
+```bash
+git clone --branch template/pi-opus --single-branch https://github.com/EndPx/Path.git starter
+git clone --branch exp/03-reasoning-verification --single-branch https://github.com/EndPx/Path.git experiment
+git clone https://github.com/google-research/ple.git ple
+git -C ple checkout --detach 8320f0402fdca9f42476607f72bcfd5271cd50c9
+uv tool install harbor==0.20.0 --with websockets
+```
+
+Set the same model and provider in both local copies of `submission.yaml`. The template defaults to Opus 5.5. For a direct Flash pilot with a billing-enabled AI Studio project, use `model_api: gemini/gemini-3.8-flash` and supply `GEMINI_API_KEY`. A `google-cloud/` declaration instead uses the PLE model proxy. Keep model credentials and `HF_TOKEN` in a private, owner-readable `path-pilot.env` file alongside `ple/`, `starter/`, and `experiment/`. You can use Hugging Face CLI login in place of `HF_TOKEN`. If the required credentials are already configured in the shell, omit `--env-file`. See the [model guide](https://github.com/google-research/ple/blob/8320f0402fdca9f42476607f72bcfd5271cd50c9/docs/models.md) for other providers. Use an endpoint whose data terms fit the dev set.
+
+Start with `mv-conveyance-study`. It uses an automated grader. Its task container requests 4 CPUs and 8 GiB RAM, so account for the separate serve and egress containers when checking available VPS resources. Use the same dataset revision, reasoning settings, and resource limits in both runs.
+
+```bash
+cd ple
+uv run python -m kit validate ../starter
+uv run python -m kit validate ../experiment
+run_tag=$(date -u +%Y%m%dT%H%M%SZ)
+uv run python eval/run.py ../starter --env-file ../path-pilot.env \
+  --tasks mv-conveyance-study --trials 1 --attempts 1 --no-export \
+  --out "runs/exp03-starter-$run_tag"
+uv run python eval/run.py ../experiment --env-file ../path-pilot.env \
+  --tasks mv-conveyance-study --trials 1 --attempts 1 --no-export \
+  --out "runs/exp03-experiment-$run_tag"
+```
+
+Validation checks configuration without calling a model. The scored commands may incur model charges. Use the same recorded model and dataset revision when comparing results. Open each run's `results.json` for score, runtime, and token usage, and its local trajectory and artifacts to see what changed. `--no-export` keeps the run outputs outside the entry. [Evaluator guide](https://github.com/google-research/ple/blob/8320f0402fdca9f42476607f72bcfd5271cd50c9/eval/README.md#run-the-dev-set)
+
+Pick a total and tolerance supported by the task sources. Check whether Pi calls `verify_table` on the candidate and the final workbook or archive member, and whether any repair appears in the exported file.
+
 ## First implementation
 
 1. Use the starter's existing shell for an executable calculation or schedule. Keep the input quantities, units, assumptions and candidate in task-local working space.
