@@ -37,4 +37,13 @@ Choose a human-verified cross-file symbol from `data-hall-device-takeoff` and a 
 
 ## Research basis
 
-[IRCoT](https://arxiv.org/html/2212.10509) and [Iter-RetGen](https://arxiv.org/html/2305.15294) use prior observations to inform later retrieval. [Asai et al.](https://arxiv.org/html/1911.10470) study linked evidence paths and adaptive depth. [AEC-Bench](https://arxiv.org/html/2603.29199) highlights the difference between locating a drawing reference and correctly grounding it in the intended object.
+| Source | Finding or practice | Path design decision |
+| --- | --- | --- |
+| [IRCoT](https://arxiv.org/html/2212.10509) | Later retrieval uses what the agent has already established. New evidence can change the next reasoning step. | Let an unresolved question at a specific region drive the next file read, then return to that region. |
+| [Iter-RetGen, §4.5](https://arxiv.org/html/2305.15294#S4.SS5) | Prior responses guide later retrieval. Its QA results vary by iteration count, with the largest improvement typically coming from the second iteration. | Revisit the evidence map on each material update. Track continued progress and stop when evidence suffices, progress stalls, or the task budget is exhausted. |
+| [Asai et al., Learning to Retrieve Reasoning Paths](https://arxiv.org/html/1911.10470) | Graph edges help retrieval follow related evidence that shares few keywords with the original question. | Record explicit prerequisite and supersession links in the task-local map. A legend or addendum can serve multiple downstream regions. |
+| [AEC-Bench](https://arxiv.org/html/2603.29199) | The benchmark evaluates cross-sheet references, callout grounding, and consistency between specifications and drawings as distinct tasks. | Score reference discovery, correct application to the original object, and updates to downstream deliverables separately. |
+
+## Evidence to collect
+
+The sources motivate retrieval and evidence tracing. Path implements provisional tiers and updates them from readings within the current task. For the first comparison, trace one reference from the original object through the applicable source and into the affected output row. Include a single-sheet control to measure the overhead when cross-file lookup adds no information. Keep the human-verified references outside the solver. Record iteration count, unresolved conflicts, and cost. A PLE score improvement still needs a matched run.
