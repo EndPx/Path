@@ -54,7 +54,7 @@ The branch implements `read_document_view`. It returns native PDF layout text wi
 
 ### Comparison plan
 
-**EXP 2.2 — Search then reread.** For an unresolved fact, use the overview to find multiple plausible regions. Record why each may contain the evidence, then reread up to two selected regions and reconcile their observations against the overview. The existing drawing tool provides normalized boxes and source coordinates.
+**EXP 2.2 — Search then reread.** For an unresolved fact, use the overview to find multiple plausible regions. Call `read_document_view` with `mode: search_reread`, two to six distinct candidate boxes with evidence notes, and one or two one-based selected indices. The tool returns only the selected crops with their normalized source coordinates. The agent chooses the regions and reconciles their observations against the overview.
 
 LED-BENCH reports 49.74% domain-average accuracy for search then reread, 49.34% for fixed overlapping crops, and 36.38% for whole-sheet answering. Fixed crops had the strongest point estimate in Mechanical and Transportation. The paper normally used three model calls for search then reread and one for fixed crops. Path implements the sequence through agent instructions and the existing tool. Compare EXP 2.1 and 2.2 on correct source region, extracted facts, cost and deliverable score. [LED-BENCH, Table 5 and Appendix G](https://arxiv.org/html/2610.19571#A7)
 

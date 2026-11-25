@@ -43,6 +43,7 @@ import tempfile
 from typing import Any
 
 import context_engineering
+import completion_check
 import taskbridge
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -75,8 +76,9 @@ NOTE = (
     " use read_document_view with mode=overview on the first visual read of each"
     " relevant sheet. For each unresolved fact, search the overview for multiple"
     " plausible regions and record their locations and why they might contain"
-    " the evidence. Select up to two regions that best resolve the fact, then"
-    " request mode=detail for those boxes. Combine the reread observations with"
+    " the evidence. Use mode=search_reread with those candidate boxes and select"
+    " up to two for detailed rereading before relying on the unresolved fact."
+    " Combine the reread observations with"
     " the overview and cite the source sheet and region in your notes."
     " If the tool fails or the"
     " detail is still unreadable, use another available method and record which"
@@ -310,17 +312,38 @@ async def solve(session: taskbridge.Session) -> str:
           "--append-system-prompt",
           NOTE.format(workdir=session.workdir) + "\n\n" + context_note,
       ]
+      check = completion_check.for_instruction(session.instruction)
+      before = await completion_check.snapshot(session) if check else None
+      prompt = session.instruction
       run = Run(session, model)
-      done = await taskbridge.run_process(
-          argv,
-          session,
-          env=env,
-          cwd=str(work),
-          on_line=run.on_line,
-          stdin=session.instruction.encode(),
-          stop_before_sec=STOP_BEFORE_SEC,
-          log_prefix="pi: ",
-      )
+      for attempt in range(2):
+        done = await taskbridge.run_process(
+            argv,
+            session,
+            env=env,
+            cwd=str(work),
+            on_line=run.on_line,
+            stdin=prompt.encode(),
+            stop_before_sec=STOP_BEFORE_SEC,
+            log_prefix="pi: ",
+        )
+        if check is None or before is None or not run.replies or done.stopped:
+          break
+        findings = await completion_check.review(session, check, before)
+        if not findings:
+          break
+        remaining = session.time_left()
+        if attempt or (remaining is not None and remaining < 45):
+          session.final_message += "\n\nHarness IFC check remains unresolved:\n" + findings
+          break
+        await session.log("IFC completion check requested one repair pass.")
+        prompt = (
+            session.instruction
+            + "\n\nThe harness checked the current task files after your first pass."
+            + "\nCorrect these findings in the existing deliverables. Reopen your"
+            + " working notes if available and rerun the required generator.\n"
+            + findings
+        )
   if not run.replies:
     raise RuntimeError(
         f"pi exited with {done.code} before the model answered:"

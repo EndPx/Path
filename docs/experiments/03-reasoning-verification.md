@@ -62,6 +62,8 @@ Compare the starter with a source-backed check on `mv-conveyance-study`, `roof-d
 
 **EXP 3.1 — Artifact feedback and repair.** The agent writes and runs a candidate early. For IFC, it passes the actual emitted file and task-derived class/type requirements to `verify_ifc`. The tool reports EXPRESS errors and counts of objects with measurable geometry when the task environment has IfcOpenShell. The agent uses a failed check to make a focused repair, then reruns the same check. The workflow instruction asks for one repair attempt. The checks cover schema and class geometry. Connectivity and coverage remain separate task-specific measurements.
 
+For IFC authoring briefs, the harness also inventories task IFCs before the first pass and checks up to three changed IFCs before completion. It derives explicitly named segment classes from the brief and checks for geometric flow segments when the brief asks for routing without specifying classes. A missing or failing IFC triggers at most one additional Pi pass with the original brief and the findings, subject to the remaining deadline. If the task lacks the checker or the check times out, the harness reports the check as unavailable. The automatic check cannot establish class coverage for every service from a generic routing brief.
+
 The CRITIC ablation reports higher results with tool feedback than without it on the reported LLaMA-2 question-answering comparisons. LLM-Modulo uses external checks to give targeted feedback. Path measures the change through check invocation, detected failures, repairs and official score on matched trials. [CRITIC, Appendix D](https://arxiv.org/html/2305.11738#A4) · [LLM-Modulo](https://arxiv.org/html/2411.14484v1)
 
 | Source | Finding or practice | Path design decision |
