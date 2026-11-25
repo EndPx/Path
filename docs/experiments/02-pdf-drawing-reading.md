@@ -54,6 +54,10 @@ The branch implements `read_document_view`. It returns native PDF layout text wi
 
 ### Comparison plan
 
+**EXP 2.2 — Search then reread.** For an unresolved fact, use the overview to find multiple plausible regions. Call `read_document_view` with `mode: search_reread`, two to six distinct candidate boxes with evidence notes, and one or two one-based selected indices. The tool returns only the selected crops with their normalized source coordinates. The agent chooses the regions and reconciles their observations against the overview.
+
+LED-BENCH reports 49.74% domain-average accuracy for search then reread, 49.34% for fixed overlapping crops, and 36.38% for whole-sheet answering. Fixed crops had the strongest point estimate in Mechanical and Transportation. The paper normally used three model calls for search then reread and one for fixed crops. Path implements the sequence through agent instructions and the existing tool. Compare EXP 2.1 and 2.2 on correct source region, extracted facts, cost and deliverable score. [LED-BENCH, Table 5 and Appendix G](https://arxiv.org/html/2610.19571#A7)
+
 Start with the same preselected pages or sheets for both readers. Use a small human-checked set covering a clear digital value, a merged header or footnote, a scan, a dense callout, objects on overlapping crops and a question with insufficient evidence. Review values **and their associations**, counting misses and duplicate objects separately.
 
 Use the PDFs and workbooks in `pre-application-capacity-response` and the raster plans in `data-hall-device-takeoff` for public diagnostics. Compare the starter to selective text/table or overview/crop reading with matched model settings and budgets. Test promising changes on full tasks with ordinary source selection. Include `data-hall-mep-routing` to measure whether visual reading improves the delivered routing solution. Record the official score alongside reading accuracy and cost.

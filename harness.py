@@ -69,7 +69,18 @@ NOTE = (
     " access. Read the whole instruction and the files it points to, put every"
     " deliverable exactly where and in the format the instruction asks, and"
     " check what you wrote. When you are done, reply with a short summary of"
-    " what you delivered and where."
+    " what you delivered and where.\n\n"
+    "For tasks that require interpreting engineering drawings or scanned sheets,"
+    " use read_document_view with mode=overview on the first visual read of each"
+    " relevant sheet. For each unresolved fact, search the overview for multiple"
+    " plausible regions and record their locations and why they might contain"
+    " the evidence. Use mode=search_reread with those candidate boxes and select"
+    " up to two for detailed rereading before relying on the unresolved fact."
+    " Combine the reread observations with"
+    " the overview and cite the source sheet and region in your notes."
+    " If the tool fails or the"
+    " detail is still unreadable, use another available method and record which"
+    " values you could not verify."
 )
 
 
