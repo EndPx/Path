@@ -62,4 +62,10 @@ Compare the unchanged Flash starter with the same starter plus the catalog/check
 
 ## Implementation and evidence
 
+### EXP 1.1 — Reopen the original instruction at handoff
+
+The harness exposes the verbatim instruction through the task-local read tool. The agent rereads it with the checklist before implementation and before completion. It updates only entries affected by new evidence. In the 1 million token MEP run, the agent searched the task filesystem for an instruction it had already received in the opening message.
+
+ACE reports average gains of 10.6% on its agent evaluations using the full adaptive playbook. Lost in the Middle reports lower evidence retrieval when relevant information is positioned in the middle of long contexts. Reopening the original brief at the point of use is the Path adaptation. Compare EXP 1 and EXP 1.1 on instruction rereads and omitted binding requirements alongside token and runtime cost. [ACE](https://arxiv.org/html/2510.04618v3#S3.SS1) · [Lost in the Middle](https://aclanthology.org/2024.tacl-1.9/)
+
 `context_engineering.py` creates a bounded path catalog and a notes file in the task's scratch directory. Pi can read the catalog and update its notes through the existing file tools. The checklist and source links are agent-maintained. Synthetic checks establish that these files are accessible during the run. The PLE hypothesis is that this workflow reduces omissions at a matched model and budget. That effect still needs a scored comparison.

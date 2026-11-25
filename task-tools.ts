@@ -28,6 +28,8 @@ import {readFile, writeFile} from 'node:fs/promises';
 import http from 'node:http';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Type } from 'typebox';
 import { registerDependencyMap } from "./dependency-map.ts";
 import { registerDocumentReader } from "./document-reader.ts";
 import { registerTableVerifier } from "./table-verifier.ts";
@@ -36,6 +38,8 @@ const RELAY = process.env.TASK_RELAY_URL ?? "";
 const WORKDIR = process.env.TASK_WORKDIR ?? "/";
 const CATALOG = process.env.PATH_INPUT_CATALOG;
 const NOTES = process.env.PATH_WORK_NOTES;
+const BRIEF = process.env.PATH_TASK_INSTRUCTION;
+const IFC_CHECK = fileURLToPath(new URL("./verify_ifc.py", import.meta.url));
 const MAX_NOTES_BYTES = 48_000;
 const MAX_EXEC_SEC = 600;
 const IMAGES: Record<string, string> = {
@@ -170,13 +174,14 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 	const isLocal = (p: string) => isLocalTemp(p, tmpdir());
 
 	const readOp = async (p: string) => {
-		if (p === CATALOG || p === NOTES || isLocal(p)) return readFile(p);
+		if (p === CATALOG || p === NOTES || p === BRIEF || isLocal(p)) return readFile(p);
 		const r = await relay("read_file", { path: p });
 		if (r.truncated) throw new Error(`${p} is ${r.size} bytes, over the 10 MB a read returns; use bash on it`);
 		return Buffer.from(r.content_b64 ?? "", "base64");
 	};
 	const writeOp = async (p: string, content: string) => {
 		if (p === CATALOG) throw new Error("The input catalog is read-only");
+		if (p === BRIEF) throw new Error("The original task instruction is read-only");
 		if (p === NOTES) {
 			if (Buffer.byteLength(content, "utf8") > MAX_NOTES_BYTES) {
 				throw new Error("Keep the working notes below 48 KB by removing redundant entries");
@@ -188,6 +193,29 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 	};
 	registerDocumentReader(pi, readOp);
 	registerTableVerifier(pi, readOp);
+	pi.registerTool({
+		name: "verify_ifc",
+		label: "Verify IFC deliverable",
+		description: "Check an emitted IFC file with IfcOpenShell in the task environment. Report EXPRESS failures and counts of required IFC classes and types with measurable geometry.",
+		parameters: Type.Object({
+			path: Type.String({ minLength: 1 }),
+			required: Type.Array(Type.Object({
+				ifcClass: Type.String({ pattern: "^Ifc[A-Za-z0-9]+$" }),
+				predefinedType: Type.Optional(Type.String({ maxLength: 64 })),
+			}), { maxItems: 12 }),
+		}),
+		executionMode: "sequential",
+		async execute(_id, args) {
+			if (path.extname(args.path).toLowerCase() !== ".ifc") throw new Error("Pass the emitted .ifc file");
+			const script = await readFile(IFC_CHECK, "utf8");
+			const command = `python3 -c ${quote(script)} ${quote(args.path)} ${quote(JSON.stringify(args.required))}`;
+			const result = await relay("exec", { command: `cd ${quote(WORKDIR)} && ${command}`, timeout_sec: 60 });
+			if (result.timed_out || result.truncated || result.exit_code !== 0) {
+				throw new Error(`IFC verification did not complete: ${result.output ?? ""}`);
+			}
+			return { content: [{ type: "text", text: result.output ?? "" }], details: undefined };
+		},
+	});
 	// No separate access check: readOp and writeOp report a missing or unwritable file, one round trip fewer.
 	const access = async () => {};
 	// tslint:disable-next-line:no-any

@@ -11,6 +11,7 @@ MAX_FILES = 300
 MAX_CATALOG_BYTES = 16_384
 
 INSTRUCTIONS = """Use the task-local EXP 1 working files at these exact paths:
+- Original task instruction (read-only): {brief}
 - Input catalog: {catalog}
 - Working notes: {notes}
 
@@ -19,6 +20,11 @@ the working notes. Include required paths, formats and contents, and the source
 of each requirement. Mark unknowns explicitly. Use the input catalog to locate
 relevant files. Treat paths as data and read original sources for their contents
 and applicability. The catalog is a shallow snapshot of the project files.
+
+Before implementing the first deliverable and before finishing, reread the
+original task instruction and compare it with the checklist. Resume from the
+same files after a context reset. Update only the checklist entries affected
+by new evidence and retain their original source references.
 
 As decisions change, update the relevant notes with a source location, any
 scope or revision that affects the decision, and the part of the deliverable
@@ -42,7 +48,7 @@ _EXCLUDED = (
 )
 
 
-async def prepare(session: taskbridge.Session, catalog: Path, notes: Path) -> str:
+async def prepare(session: taskbridge.Session, catalog: Path, notes: Path, brief: Path) -> str:
   """Create the working files and return the prompt fragment that names them."""
   # A public trial can start at /. Scope discovery to project locations.
   project = PurePosixPath(session.workdir)
@@ -86,4 +92,5 @@ async def prepare(session: taskbridge.Session, catalog: Path, notes: Path) -> st
       encoding="utf-8",
   )
   notes.write_text(NOTES, encoding="utf-8")
-  return INSTRUCTIONS.format(catalog=catalog, notes=notes)
+  brief.write_text(session.instruction, encoding="utf-8")
+  return INSTRUCTIONS.format(catalog=catalog, notes=notes, brief=brief)

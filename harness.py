@@ -73,11 +73,20 @@ NOTE = (
     " what you delivered and where.\n\n"
     "For tasks that require interpreting engineering drawings or scanned sheets,"
     " use read_document_view with mode=overview on the first visual read of each"
-    " relevant sheet. Use mode=detail with a tight box before relying on any"
-    " dimension, symbol, label, or callout that is unclear in the overview."
-    " Read only the regions needed for the deliverable. If the tool fails or the"
+    " relevant sheet. For each unresolved fact, search the overview for multiple"
+    " plausible regions and record their locations and why they might contain"
+    " the evidence. Select up to two regions that best resolve the fact, then"
+    " request mode=detail for those boxes. Combine the reread observations with"
+    " the overview and cite the source sheet and region in your notes."
+    " If the tool fails or the"
     " detail is still unreadable, use another available method and record which"
-    " values you could not verify."
+    " values you could not verify.\n\n"
+    "Write a runnable candidate early. Before reporting completion, reopen the"
+    " actual deliverable and check its binding requirements with the available"
+    " tools. For IFC, run the required generator and use verify_ifc on the"
+    " emitted file. Supply expected classes and types from the task brief."
+    " If a check fails, use its diagnostics to repair the artifact once and"
+    " rerun the same check. State any unresolved or unchecked requirements."
 )
 
 
@@ -261,7 +270,8 @@ async def solve(session: taskbridge.Session) -> str:
     work.mkdir()
     catalog = work / "input-catalog.json"
     notes = work / "work-notes.md"
-    context_note = await context_engineering.prepare(session, catalog, notes)
+    brief = work / "task-instruction.md"
+    context_note = await context_engineering.prepare(session, catalog, notes, brief)
     async with taskbridge.Relay(session) as relay:
       env = relay.env()
       env.update(
@@ -274,6 +284,7 @@ async def solve(session: taskbridge.Session) -> str:
           PATH_TOOL_PYTHON=sys.executable,
           PATH_INPUT_CATALOG=str(catalog),
           PATH_WORK_NOTES=str(notes),
+          PATH_TASK_INSTRUCTION=str(brief),
       )
       name, model = await asyncio.to_thread(
           configure, agent_dir, relay, session, env
