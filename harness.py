@@ -253,7 +253,8 @@ async def solve(session: taskbridge.Session) -> str:
     work.mkdir()
     catalog = work / "input-catalog.json"
     notes = work / "work-notes.md"
-    context_note = await context_engineering.prepare(session, catalog, notes)
+    brief = work / "task-instruction.md"
+    context_note = await context_engineering.prepare(session, catalog, notes, brief)
     async with taskbridge.Relay(session) as relay:
       env = relay.env()
       env.update(
@@ -265,6 +266,7 @@ async def solve(session: taskbridge.Session) -> str:
           TASK_WORKDIR=session.workdir,
           PATH_INPUT_CATALOG=str(catalog),
           PATH_WORK_NOTES=str(notes),
+          PATH_TASK_INSTRUCTION=str(brief),
       )
       name, model = await asyncio.to_thread(
           configure, agent_dir, relay, session, env

@@ -33,6 +33,7 @@ const RELAY = process.env.TASK_RELAY_URL ?? "";
 const WORKDIR = process.env.TASK_WORKDIR ?? "/";
 const CATALOG = process.env.PATH_INPUT_CATALOG;
 const NOTES = process.env.PATH_WORK_NOTES;
+const BRIEF = process.env.PATH_TASK_INSTRUCTION;
 const MAX_NOTES_BYTES = 48_000;
 const MAX_EXEC_SEC = 600;
 const IMAGES: Record<string, string> = {
@@ -148,13 +149,14 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 	const isLocal = (p: string) => isLocalTemp(p, tmpdir());
 
 	const readOp = async (p: string) => {
-		if (p === CATALOG || p === NOTES || isLocal(p)) return readFile(p);
+		if (p === CATALOG || p === NOTES || p === BRIEF || isLocal(p)) return readFile(p);
 		const r = await relay("read_file", { path: p });
 		if (r.truncated) throw new Error(`${p} is ${r.size} bytes, over the 10 MB a read returns; use bash on it`);
 		return Buffer.from(r.content_b64 ?? "", "base64");
 	};
 	const writeOp = async (p: string, content: string) => {
 		if (p === CATALOG) throw new Error("The input catalog is read-only");
+		if (p === BRIEF) throw new Error("The original task instruction is read-only");
 		if (p === NOTES) {
 			if (Buffer.byteLength(content, "utf8") > MAX_NOTES_BYTES) {
 				throw new Error("Keep the working notes below 48 KB by removing redundant entries");
