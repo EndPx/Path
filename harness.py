@@ -42,6 +42,7 @@ import sys
 import tempfile
 from typing import Any
 
+import completion_check
 import taskbridge
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -69,7 +70,13 @@ NOTE = (
     " access. Read the whole instruction and the files it points to, put every"
     " deliverable exactly where and in the format the instruction asks, and"
     " check what you wrote. When you are done, reply with a short summary of"
-    " what you delivered and where."
+    " what you delivered and where.\n\n"
+    "Write a runnable candidate early. Before reporting completion, reopen the"
+    " actual deliverable and check its binding requirements with the available"
+    " tools. For IFC, run the required generator and use verify_ifc on the"
+    " emitted file. Supply expected classes and types from the task brief."
+    " If a check fails, use its diagnostics to repair the artifact once and"
+    " rerun the same check. State any unresolved or unchecked requirements."
 )
 
 
@@ -286,17 +293,38 @@ async def solve(session: taskbridge.Session) -> str:
           "--append-system-prompt",
           NOTE.format(workdir=session.workdir),
       ]
+      check = completion_check.for_instruction(session.instruction)
+      before = await completion_check.snapshot(session) if check else None
+      prompt = session.instruction
       run = Run(session, model)
-      done = await taskbridge.run_process(
-          argv,
-          session,
-          env=env,
-          cwd=str(work),
-          on_line=run.on_line,
-          stdin=session.instruction.encode(),
-          stop_before_sec=STOP_BEFORE_SEC,
-          log_prefix="pi: ",
-      )
+      for attempt in range(2):
+        done = await taskbridge.run_process(
+            argv,
+            session,
+            env=env,
+            cwd=str(work),
+            on_line=run.on_line,
+            stdin=prompt.encode(),
+            stop_before_sec=STOP_BEFORE_SEC,
+            log_prefix="pi: ",
+        )
+        if check is None or before is None or not run.replies or done.stopped:
+          break
+        findings = await completion_check.review(session, check, before)
+        if not findings:
+          break
+        remaining = session.time_left()
+        if attempt or (remaining is not None and remaining < 45):
+          session.final_message += "\n\nHarness IFC check remains unresolved:\n" + findings
+          break
+        await session.log("IFC completion check requested one repair pass.")
+        prompt = (
+            session.instruction
+            + "\n\nThe harness checked the current task files after your first pass."
+            + "\nCorrect these findings in the existing deliverables. Reopen your"
+            + " working notes if available and rerun the required generator.\n"
+            + findings
+        )
   if not run.replies:
     raise RuntimeError(
         f"pi exited with {done.code} before the model answered:"
