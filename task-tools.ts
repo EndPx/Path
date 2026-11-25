@@ -196,19 +196,17 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 	pi.registerTool({
 		name: "verify_ifc",
 		label: "Verify IFC deliverable",
-		description: "Check an emitted IFC file with IfcOpenShell in the task environment. Report EXPRESS failures and counts of required IFC classes and types with measurable geometry.",
+		description: 'Check the emitted IFC for EXPRESS errors and measurable geometry. Pass class names as strings, for example {"path":"output/model.ifc","required":["IfcFlowSegment"]}.',
 		parameters: Type.Object({
 			path: Type.String({ minLength: 1 }),
-			required: Type.Array(Type.Object({
-				ifcClass: Type.String({ pattern: "^Ifc[A-Za-z0-9]+$" }),
-				predefinedType: Type.Optional(Type.String({ maxLength: 64 })),
-			}), { maxItems: 12 }),
+			required: Type.Array(Type.String({ pattern: "^Ifc[A-Za-z0-9]+$" }), { maxItems: 12 }),
 		}),
 		executionMode: "sequential",
 		async execute(_id, args) {
 			if (path.extname(args.path).toLowerCase() !== ".ifc") throw new Error("Pass the emitted .ifc file");
 			const script = await readFile(IFC_CHECK, "utf8");
-			const command = `python3 -c ${quote(script)} ${quote(args.path)} ${quote(JSON.stringify(args.required))}`;
+			const classes = args.required.map(ifcClass => ({ ifcClass }));
+			const command = `python3 -c ${quote(script)} ${quote(args.path)} ${quote(JSON.stringify(classes))}`;
 			const result = await relay("exec", { command: `cd ${quote(WORKDIR)} && ${command}`, timeout_sec: 60 });
 			if (result.timed_out || result.truncated || result.exit_code !== 0) {
 				throw new Error(`IFC verification did not complete: ${result.output ?? ""}`);

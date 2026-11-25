@@ -86,7 +86,7 @@ NOTE = (
     "Write a runnable candidate early. Before reporting completion, reopen the"
     " actual deliverable and check its binding requirements with the available"
     " tools. For IFC, run the required generator and use verify_ifc on the"
-    " emitted file. Supply expected classes and types from the task brief."
+    " emitted file. Pass required as a list of class-name strings from the brief."
     " If a check fails, use its diagnostics to repair the artifact once and"
     " rerun the same check. State any unresolved or unchecked requirements."
 )
