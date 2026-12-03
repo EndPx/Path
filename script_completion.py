@@ -9,9 +9,36 @@ import completion_check
 import taskbridge
 
 
-SCRIPT = re.compile(r"\bPython\s+script\s+at\s+\x60?([\w./-]+\.py)\b", re.IGNORECASE)
-IFC_ARGUMENT = re.compile(
-    r"\b(?:writes?|written)\b[^.]{0,250}\bIFC4\b[^.]{0,160}\bsys\.argv\s*\[\s*1\s*\]",
+SCRIPT_PATH = re.compile(
+    r"(?P<quote>[\x60\"'])(?P<quoted>[\w./ -]+\.py)(?P=quote)"
+    r"|(?<![\w./:\\-])(?P<bare>[\w./-]+\.py)(?![\w/\\-]|\.[\w.])",
+    re.IGNORECASE,
+)
+CLAUSE_BREAK = re.compile(r"(?<=[.!?;])\s+|\n")
+DELIVERABLE = re.compile(
+    r"\b(?:submit|deliver|provide|sav(?:e|ed)|write|create|name|deliverables?|"
+    r"(?:expected|required|final) output)\b[^\n]{0,120}$",
+    re.IGNORECASE,
+)
+REQUIRED_FILE = re.compile(
+    r"^\s+(?:is|must be)\s+(?:the\s+)?(?:required\s+|final\s+)?(?:deliverable|submitted)\b",
+    re.IGNORECASE,
+)
+OUTPUT_HEADING = re.compile(
+    r"^(?:(?:expected|required|final)\s+)?(?:outputs?|deliverables?|submission)\s*:?$",
+    re.IGNORECASE,
+)
+OPTIONAL_SCRIPT = re.compile(
+    r"\b(?:do not|don't|never|may use|can use|optional|helper)\b", re.IGNORECASE,
+)
+IFC4 = r"\bIFC[ -]?4\b"
+OUTPUT_WORD = re.compile(r"\b(?:writ\w*|export\w*|produc\w*|generates?|sav\w*|outputs?|destination)\b", re.IGNORECASE)
+IFC_OUTPUT = re.compile(
+    rf"(?:{OUTPUT_WORD.pattern}[^.!?;\n]{{0,80}}{IFC4}|{IFC4}[^.!?;\n]{{0,80}}{OUTPUT_WORD.pattern})",
+    re.IGNORECASE,
+)
+FIRST_ARGUMENT = re.compile(
+    r"\b(?:sys\.)?argv\s*\[\s*1\s*\]|\bfirst\s+(?:(?:positional|command[- ]line|CLI)\s+)*argument\b",
     re.IGNORECASE,
 )
 EXCLUDED = {".git", ".apps_data", "artifacts", "tests", "grader", "graders",
@@ -77,25 +104,79 @@ class ScriptCheck:
 
   def instruction(self) -> str:
     return (
-        f"\n\nRun the final {self.output} from the task project with a fresh IFC path as "
+        f"\n\nRun the final `{self.output}` from the task project with a fresh IFC path as "
         "its first argument. Verify the IFC from that run before reporting completion."
     )
 
 
-def for_instruction(instruction: str) -> ScriptCheck | None:
-  paths = set()
-  for match in SCRIPT.finditer(instruction):
-    clause = instruction[match.end():].split("\n\n", 1)[0]
-    if IFC_ARGUMENT.search(clause):
-      paths.add(PurePosixPath(match[1]))
-  if len(paths) != 1:
+def script_mentions(text: str) -> list[tuple[re.Match, PurePosixPath]]:
+  return [(match, PurePosixPath(match["quoted"] or match["bare"]))
+          for match in SCRIPT_PATH.finditer(text)]
+
+
+def declares_ifc_argument(context: str) -> bool:
+  context = " ".join(context.split())
+  return IFC_OUTPUT.search(context) is not None and any(
+      FIRST_ARGUMENT.search(clause) and OUTPUT_WORD.search(clause)
+      for clause in CLAUSE_BREAK.split(context)
+  )
+
+
+def declared_script(instruction: str) -> PurePosixPath | None:
+  blocks = re.split(r"\n[ \t]*\n", instruction.strip())
+  declarations: dict[PurePosixPath, list[str]] = {}
+  previous_line = ""
+  for index, block in enumerate(blocks):
+    mentions = script_mentions(block)
+    for offset, (match, path) in enumerate(mentions):
+      preceding = block[:match.start()]
+      prefix = CLAUSE_BREAK.split(preceding)[-1]
+      heading = next(
+          (line for line in reversed(preceding.split("\n")[:-1])
+           if line.strip() and not line.lstrip().startswith(("- ", "* ", "+ "))),
+          previous_line,
+      )
+      end = next(
+          (other.start() for other, other_path in mentions[offset + 1:] if other_path != path),
+          len(block),
+      )
+      following = block[match.end():end]
+      listed = OUTPUT_HEADING.fullmatch(heading.strip(" #*\t")) and re.fullmatch(
+          r"[\s*+-]*(?:(?:one\s+)?(?:self-contained\s+)?(?:Python\s+)?"
+          r"(?:script|generator)\s*(?::|at|named)\s*)?",
+          prefix, re.IGNORECASE,
+      )
+      if OPTIONAL_SCRIPT.search(prefix):
+        continue
+      if not (listed or DELIVERABLE.search(prefix) or REQUIRED_FILE.match(following)):
+        continue
+      if path.anchor == "//" or ".." in path.parts or EXCLUDED.intersection(part.lower() for part in path.parts):
+        continue
+
+      # Keep the CLI contract near the declared file, without borrowing it from another script.
+      context = following if SCRIPT_PATH.search(prefix) else f"{prefix} {following}"
+      if end == len(block) and index + 1 < len(blocks):
+        next_block = blocks[index + 1].lstrip()
+        if not next_block.startswith("#") and all(
+            other_path == path for _, other_path in script_mentions(next_block)
+        ):
+          context += "\n" + next_block
+      declarations.setdefault(path, []).append(context)
+    previous_line = block.rstrip().split("\n")[-1].strip()
+
+  if len(declarations) != 1:
     return None
-  [path] = paths
-  if ".." in path.parts or EXCLUDED.intersection(part.lower() for part in path.parts):
+  [(path, contexts)] = declarations.items()
+  return path if any(map(declares_ifc_argument, contexts)) else None
+
+
+def for_instruction(instruction: str) -> ScriptCheck | None:
+  path = declared_script(instruction)
+  if path is None:
     return None
 
-  working_in = re.search(r"\bworking in\s+\x60?(/[^\s\x60]+)", instruction, re.IGNORECASE)
-  workspace = PurePosixPath(working_in[1]) if working_in else None
+  working_in = re.search(r"\bworking in\s+(?:\x60(/[^\x60\n]+)\x60|(/[^\s\x60]+))", instruction, re.IGNORECASE)
+  workspace = PurePosixPath(working_in[1] or working_in[2].rstrip(".,;:")) if working_in else None
   if workspace and (".." in workspace.parts or EXCLUDED.intersection(part.lower() for part in workspace.parts)):
     return None
 

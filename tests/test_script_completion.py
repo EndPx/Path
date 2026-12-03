@@ -118,6 +118,62 @@ class ScriptContractTests(unittest.TestCase):
         "Write one Python script at output/notes.py. The report is out.txt."
     ))
 
+  def test_recognizes_alternate_deliverable_wording(self):
+    examples = (
+        ("Save your generator as submission/build_routes.py. It must export IFC4 "
+         "to the path passed as its first positional argument.", "submission/build_routes.py"),
+        ("## **Expected output**\n\n- Report: \x60out/design.md\x60\n"
+         "- One self-contained Python script at \x60out/route-model.py\x60\n\n"
+         "The program takes the output IFC 4 path as its first command-line argument.", "out/route-model.py"),
+        ("\x60deliverables/Routing Model.py\x60 is the required deliverable. Write the IFC-4 model "
+         "to \x60sys.argv[1]\x60.", "deliverables/Routing Model.py"),
+        ("Use tools/build.py to inspect the input. Submit output/create.py. "
+         "It receives the destination for the IFC4 export in its first CLI argument.", "output/create.py"),
+        ("The final Python generator must be saved to out/build.py. "
+         "Its first argument is where it writes the IFC4 model.", "out/build.py"),
+        ("Submit out/build.py.\n\nRun \x60./out/build.py\x60 to write IFC4 "
+         "to the path in \x60argv[1]\x60.", "out/build.py"),
+    )
+    for brief, expected in examples:
+      with self.subTest(expected=expected):
+        check = script_completion.for_instruction(brief)
+        self.assertIsNotNone(check)
+        self.assertEqual(check.target(), expected)
+
+  def test_does_not_borrow_the_cli_contract_from_another_script(self):
+    for brief in (
+        "Submit output/report.py. The supplied tools/build.py writes IFC4 to sys.argv[1].",
+        "The supplied tools/build.py writes IFC4 to sys.argv[1]. Submit output/report.py.",
+        "Use tools/build.py that writes IFC4 to sys.argv[1], but submit output/report.py.",
+        "You may use the Python script at tools/build.py that writes IFC4 to sys.argv[1].",
+        "Do not submit tools/build.py. It writes IFC4 to sys.argv[1].",
+        "Submit output/entry.py. It reads an IFC4 input from the first positional argument.",
+        "Submit output/entry.py. It writes IFC4 to the file set by --output.",
+        "Submit output/entry.py. The first argument names the input file. "
+        "It writes IFC4 to the file set by --output.",
+    ):
+      with self.subTest(brief=brief):
+        self.assertIsNone(script_completion.for_instruction(brief))
+
+  def test_skips_ambiguous_or_unsafe_declared_paths(self):
+    for brief in (
+        "Submit output/one.py and output/two.py. Each writes IFC4 to sys.argv[1].",
+        "Save the script as ../outside/run.py. It writes IFC4 to sys.argv[1].",
+        "Submit the script at verifier/check.py. It writes IFC4 to sys.argv[1].",
+        "Submit output/archive.py.bak. It writes IFC4 to sys.argv[1].",
+    ):
+      with self.subTest(brief=brief):
+        self.assertIsNone(script_completion.for_instruction(brief))
+
+  def test_preserves_spaces_in_the_declared_project_and_filename(self):
+    check = script_completion.for_instruction(
+        "You are working in \x60/filesystem/West Campus\x60.\n\n"
+        "Save your generator as \x60deliverables/Build Model.py\x60. "
+        "Write the IFC4 output to its first argument."
+    )
+    self.assertEqual(check.target(), "/filesystem/West Campus/deliverables/Build Model.py")
+    self.assertEqual(check.cwd(check.target()), "/filesystem/West Campus")
+
   def test_uses_located_project_root_without_a_workspace_hint(self):
     check = script_completion.for_instruction(
         "Deliver one self-contained Python script at output/generate.py that "
@@ -130,6 +186,7 @@ class ScriptContractTests(unittest.TestCase):
 class ScriptCompletionTests(unittest.IsolatedAsyncioTestCase):
   instruction = BRIEF
   workdir = "/app"
+  expected_path = PATH
   mcp_servers = []
 
   async def asyncSetUp(self):
@@ -152,11 +209,11 @@ class ScriptCompletionTests(unittest.IsolatedAsyncioTestCase):
     body = args[2]
     self.assertGreater(timeout_sec, 0)
     if body == completion_check.SCAN:
-      self.assertEqual(args[3], PATH)
-      data = {PATH: self.file_signature} if self.file_signature is not None else {}
+      self.assertEqual(args[3], self.expected_path)
+      data = {self.expected_path: self.file_signature} if self.file_signature is not None else {}
     else:
       self.assertEqual(body, script_completion.RUN_GENERATOR)
-      self.assertEqual(args[3:5], [PATH, "/filesystem/mock-project"])
+      self.assertEqual(args[3:5], [self.expected_path, "/filesystem/mock-project"])
       self.executions.append(args[3])
       data = {"status": "passed"} if self.valid_ifc else {
           "status": "failed", "classes": [{"ifcClass": "IfcDuctSegment", "count": 1, "measurable": 0}]
@@ -178,6 +235,13 @@ class ScriptCompletionTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(self.executions, [])
 
   async def test_generated_ifc_failure_triggers_one_repair(self):
+    self.instruction = (
+        "You are working in \x60/filesystem/mock-project\x60.\n\n"
+        "## Deliverables\n\n- \x60deliverables/build_routing.py\x60\n\n"
+        "The generator writes the IFC4 output to its first positional argument. "
+        "The routing uses IfcDuctSegment entities."
+    )
+    self.expected_path = "/filesystem/mock-project/deliverables/build_routing.py"
     prompts = []
 
     async def synthetic_pi(argv, session, *, on_line, stdin, **options):
@@ -195,7 +259,7 @@ class ScriptCompletionTests(unittest.IsolatedAsyncioTestCase):
       response = await harness.solve(self)
 
     self.assertEqual(response, "Generator saved.")
-    self.assertEqual(self.executions, [PATH, PATH])
+    self.assertEqual(self.executions, [self.expected_path, self.expected_path])
     self.assertEqual(len(prompts), 2)
     self.assertIn("first argument", prompts[0])
     self.assertIn("freshly generated IFC failed", prompts[1])
