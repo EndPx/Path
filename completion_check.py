@@ -17,7 +17,8 @@ import json, os, stat, sys
 excluded = {'.git', '.apps_data', 'artifacts', 'tests', 'grader', 'graders',
             'verifier', 'reference_answers'}
 paths = {}
-for supplied in dict.fromkeys(sys.argv[1:]):
+target = sys.argv[1]
+for supplied in dict.fromkeys(sys.argv[2:]):
     root = os.path.abspath(supplied)
     if (root == '/' or os.path.realpath(root) != root or
         excluded.intersection(part.lower() for part in root.split('/'))):
@@ -26,9 +27,13 @@ for supplied in dict.fromkeys(sys.argv[1:]):
         depth = os.path.relpath(folder, root).count(os.sep)
         dirs[:] = [d for d in dirs if d.lower() not in excluded] if depth < 6 else []
         for name in files:
-            if not name.lower().endswith('.ifc'):
-                continue
             candidate = os.path.join(folder, name)
+            if target:
+                matches = candidate == target if target.startswith("/") else candidate.endswith("/" + target)
+                if not matches:
+                    continue
+            elif not name.lower().endswith('.ifc'):
+                continue
             if os.path.islink(candidate):
                 continue
             st = os.stat(candidate)
@@ -90,8 +95,8 @@ async def run_json(session: taskbridge.Session, script: str, args: list[str], ti
     return None
 
 
-async def snapshot(session: taskbridge.Session):
-  result = await run_json(session, SCAN, ["/app", "/filesystem", session.workdir], 8)
+async def snapshot(session: taskbridge.Session, target: str = ""):
+  result = await run_json(session, SCAN, [target, "/app", "/filesystem", session.workdir], 8)
   return result if isinstance(result, dict) else None
 
 

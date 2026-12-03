@@ -43,6 +43,7 @@ import tempfile
 from typing import Any
 
 import completion_check
+import script_completion
 import taskbridge
 import zip_completion
 
@@ -316,14 +317,19 @@ async def solve(session: taskbridge.Session) -> str:
           NOTE.format(workdir=session.workdir),
       ]
       zip_check = zip_completion.for_instruction(session.instruction)
-      check = completion_check.for_instruction(session.instruction) if zip_check is None else None
+      script_check = None if zip_check else script_completion.for_instruction(session.instruction)
+      check = None if zip_check or script_check else completion_check.for_instruction(session.instruction)
       if zip_check:
         before = await zip_completion.snapshot(session, zip_check)
+      elif script_check:
+        before = await script_completion.snapshot(session, script_check)
       else:
         before = await completion_check.snapshot(session) if check else None
       prompt = session.instruction
       if zip_check:
         prompt += zip_check.instruction()
+      elif script_check:
+        prompt += script_check.instruction()
       run = Run(session, model, zip_check, before)
       for attempt in range(2):
         done = await taskbridge.run_process(
@@ -344,6 +350,9 @@ async def solve(session: taskbridge.Session) -> str:
           findings = await zip_completion.review(
               session, zip_check, before, f"final after {run.turns} initial turns"
           )
+        elif script_check and not done.stopped:
+          label = "Python deliverable"
+          findings = await script_completion.review(session, script_check, before)
         elif check is not None and before is not None and not done.stopped:
           label = "IFC"
           findings = await completion_check.review(session, check, before)
