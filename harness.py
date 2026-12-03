@@ -44,6 +44,7 @@ from typing import Any
 
 import completion_check
 import taskbridge
+import zip_completion
 
 HERE = pathlib.Path(__file__).resolve().parent
 # npm ci, from package-lock.json
@@ -177,8 +178,27 @@ def configure(
 class Run:
   """Tracks JSON stream events from a single Pi subprocess run."""
 
-  def __init__(self, session: taskbridge.Session, model: str):
+  def __init__(self, session: taskbridge.Session, model: str,
+               zip_check: zip_completion.ZipCheck | None = None, zip_before: dict | None = None):
     self.session, self.model, self.replies = session, model, 0
+    self.zip_check, self.zip_before = zip_check, zip_before
+    self.turns = 0
+
+  async def check_zip_checkpoint(self) -> None:
+    """Observe the package before the brief's checkpoint and again at the checkpoint."""
+    self.turns += 1
+    check = self.zip_check
+    if check is None or check.checkpoint is None:
+      return
+    if self.turns not in {max(1, check.checkpoint // 2), check.checkpoint}:
+      return
+    stage = f"checkpoint turn {self.turns}/{check.checkpoint}"
+    try:
+      await asyncio.wait_for(
+          zip_completion.review(self.session, check, self.zip_before, stage), 12
+      )
+    except asyncio.TimeoutError:
+      await self.session.log(f"ZIP {stage}: unavailable: check timed out.")
 
   async def on_event(self, event: dict[str, Any]) -> None:
     """Processes a parsed JSON event from Pi, updating final message and usage.
@@ -210,6 +230,8 @@ class Run:
           output_tokens=u.get("output", 0),
           cache_read_tokens=u.get("cacheRead", 0),
       )
+    elif kind == "turn_end" and self.zip_check is not None:
+      await self.check_zip_checkpoint()
     elif kind == "tool_execution_start":
       await self.session.log(
           f"pi: {event.get('toolName')} {json.dumps(event.get('args'))[:300]}"
@@ -293,10 +315,16 @@ async def solve(session: taskbridge.Session) -> str:
           "--append-system-prompt",
           NOTE.format(workdir=session.workdir),
       ]
-      check = completion_check.for_instruction(session.instruction)
-      before = await completion_check.snapshot(session) if check else None
+      zip_check = zip_completion.for_instruction(session.instruction)
+      check = completion_check.for_instruction(session.instruction) if zip_check is None else None
+      if zip_check:
+        before = await zip_completion.snapshot(session, zip_check)
+      else:
+        before = await completion_check.snapshot(session) if check else None
       prompt = session.instruction
-      run = Run(session, model)
+      if zip_check:
+        prompt += zip_check.instruction()
+      run = Run(session, model, zip_check, before)
       for attempt in range(2):
         done = await taskbridge.run_process(
             argv,
@@ -308,16 +336,26 @@ async def solve(session: taskbridge.Session) -> str:
             stop_before_sec=STOP_BEFORE_SEC,
             log_prefix="pi: ",
         )
-        if check is None or before is None or not run.replies or done.stopped:
+        if not run.replies:
           break
-        findings = await completion_check.review(session, check, before)
+        if zip_check:
+          run.zip_check = None
+          label = "ZIP"
+          findings = await zip_completion.review(
+              session, zip_check, before, f"final after {run.turns} initial turns"
+          )
+        elif check is not None and before is not None and not done.stopped:
+          label = "IFC"
+          findings = await completion_check.review(session, check, before)
+        else:
+          break
         if not findings:
           break
         remaining = session.time_left()
-        if attempt or (remaining is not None and remaining < 45):
-          session.final_message += "\n\nHarness IFC check remains unresolved:\n" + findings
+        if attempt or done.stopped or (remaining is not None and remaining < 45):
+          session.final_message += f"\n\nHarness {label} check remains unresolved:\n" + findings
           break
-        await session.log("IFC completion check requested one repair pass.")
+        await session.log(f"{label} completion check requested one repair pass.")
         prompt = (
             session.instruction
             + "\n\nThe harness checked the current task files after your first pass."
