@@ -56,6 +56,10 @@ Two optional rules audit a selected design against independently sourced inputs.
 
 Use `present_value` on an exact XLSX cell, including a workbook inside the ZIP. Supply the cumulative study and construction-delay factors from the same source series and base date. The check compares their difference with the saved factor. Both rules report source locations and calculated values. They require the agent to establish the applicable inputs from project sources. One peak check covers the selected scenario.
 
+When the project supplies a worked verification case, run `verify_solver_example` before the full analysis. The runner imports the same solver used for the design and prints one JSON object with computed `{value, unit}` pairs. Provide the expected metrics, absolute tolerances, and exact source location separately. Use the source's unit and load basis for both sides. The harness runs the Python runner through the task relay and compares the results in the serve container. A mismatch names the metric and reports the actual and expected values. Missing results, malformed output, and timeouts remain unchecked.
+
+Repair the candidate solver after a failed comparison and rerun the same worked example. This check covers the supplied example. The solver workflow instructs Pi to invoke it before the broader run. Test it with a two-spring fixture in which a stiffness scale error preserves force balance while changing the displacement.
+
 ### Comparison plan
 
 Use three small fixtures: a valid schedule, a predecessor violation and a corrected schedule with a stale CSV in its final ZIP. Verify that the check accepts the first, localizes the second and detects the discrepancy in the third.

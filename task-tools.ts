@@ -30,6 +30,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Type } from 'typebox';
+import { registerSolverVerifier } from "./solver-verifier.ts";
 import { registerTableVerifier } from "./table-verifier.ts";
 
 const RELAY = process.env.TASK_RELAY_URL ?? "";
@@ -158,6 +159,10 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 		await relay("write_file", { path: p, content_b64: Buffer.from(content).toString("base64") });
 	};
 	registerTableVerifier(pi, readOp);
+	registerSolverVerifier(pi, (runner, cwd, seconds) => relay("exec", {
+		command: `cd -- ${quote(cwd ?? WORKDIR)} && python3 -- ${quote(runner)}`,
+		timeout_sec: seconds,
+	}));
 	pi.registerTool({
 		name: "verify_ifc",
 		label: "Verify IFC deliverable",
