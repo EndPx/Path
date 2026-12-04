@@ -1,22 +1,26 @@
 """Check task-derived table constraints against candidates and exported files."""
 
 import base64
+from contextlib import contextmanager
 import csv
 from decimal import Decimal, InvalidOperation, localcontext
 import io
 import json
 from pathlib import PurePosixPath
+import re
 import sys
 import zipfile
 
 from openpyxl import load_workbook
+from openpyxl.utils.cell import coordinate_to_tuple
 
 MAX_TABLE_BYTES = 10_000_000
 MAX_ROWS = 20_000
+MAX_COLUMNS = 512
 MAX_FINDINGS = 20
 
 
-def table(ref: dict, encoded: str) -> tuple[str, list[tuple[int, dict]]]:
+def table_bytes(ref: dict, encoded: str) -> tuple[str, bytes]:
   data = base64.b64decode(encoded, validate=True)
   name = ref["path"]
   if ref.get("member"):
@@ -28,28 +32,40 @@ def table(ref: dict, encoded: str) -> tuple[str, list[tuple[int, dict]]]:
         raise ValueError("ZIP member exceeds the table size limit")
       data = archive.read(matches[0])
     name += "!" + ref["member"]
+  return name, data
+
+
+@contextmanager
+def worksheet(ref: dict, data: bytes):
+  # Bound decompressed workbook data before parsing cached cell values.
+  with zipfile.ZipFile(io.BytesIO(data)) as workbook_zip:
+    if sum(i.file_size for i in workbook_zip.infolist()) > 32 * 1024 * 1024:
+      raise ValueError("Workbook exceeds the uncompressed size limit")
+  workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=True,
+                           keep_links=False)
+  try:
+    sheet = ref.get("sheet")
+    if not sheet:
+      if len(workbook.sheetnames) != 1:
+        raise ValueError("Choose the exact sheet name for a multi-sheet workbook")
+      sheet = workbook.sheetnames[0]
+    selected = workbook[sheet]
+    if selected.max_column and selected.max_column > MAX_COLUMNS:
+      raise ValueError("Worksheet exceeds the supported column count")
+    yield selected
+  finally:
+    workbook.close()
+
+
+def table(ref: dict, encoded: str) -> tuple[str, list[tuple[int, dict]]]:
+  name, data = table_bytes(ref, encoded)
   suffix = PurePosixPath(name).suffix.lower()
   header_row = ref.get("headerRow", 1)
   if not 1 <= header_row <= MAX_ROWS:
     raise ValueError("headerRow is outside the supported table range")
   if suffix == ".xlsx":
-    # Bound decompressed workbook data before parsing cached cell values.
-    with zipfile.ZipFile(io.BytesIO(data)) as workbook_zip:
-      if sum(i.file_size for i in workbook_zip.infolist()) > 32 * 1024 * 1024:
-        raise ValueError("Workbook exceeds the uncompressed size limit")
-    workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=True,
-                             keep_links=False)
-    try:
-      sheet = ref.get("sheet")
-      if not sheet:
-        if len(workbook.sheetnames) != 1:
-          raise ValueError("Choose the exact sheet name for a multi-sheet workbook")
-        sheet = workbook.sheetnames[0]
-      if workbook[sheet].max_column and workbook[sheet].max_column > 512:
-        raise ValueError("Worksheet exceeds the supported column count")
-      return name + "#" + sheet, rows(workbook[sheet].values, header_row)
-    finally:
-      workbook.close()
+    with worksheet(ref, data) as sheet:
+      return name + "#" + sheet.title, rows(sheet.values, header_row)
   if suffix != ".csv" or ref.get("sheet"):
     raise ValueError("Select a CSV or XLSX table")
   return name, rows(csv.reader(io.StringIO(data.decode("utf-8-sig"), newline="")), header_row)
@@ -88,11 +104,71 @@ def number(row: dict, column: str) -> Decimal:
     raise ValueError(f"Column {column!r} needs a finite numeric value, got {raw!r}") from None
 
 
+def factor_cell(ref: dict, encoded: str, address: str) -> tuple[str, Decimal]:
+  name, data = table_bytes(ref, encoded)
+  if PurePosixPath(name).suffix.lower() != ".xlsx":
+    raise ValueError("The reported factor must be a cell in an XLSX workbook")
+  if not re.fullmatch(r"[A-Za-z]{1,3}[1-9][0-9]{0,4}", address):
+    raise ValueError("Choose a single XLSX cell such as B5")
+  row, column = coordinate_to_tuple(address.upper())
+  if not 1 <= row <= MAX_ROWS or not 1 <= column <= MAX_COLUMNS:
+    raise ValueError("Present value cell is outside the supported worksheet range")
+  with worksheet(ref, data) as sheet:
+    value = sheet.cell(row, column).value
+    return f"{name}#{sheet.title}!{address.upper()}", number({address: value}, address)
+
+
+def tolerance_for(rule: dict) -> Decimal:
+  tolerance = number({"tolerance": rule.get("tolerance", "0")}, "tolerance")
+  if tolerance < 0:
+    raise ValueError("Tolerance must be non-negative")
+  return tolerance
+
+
+def nonnegative(values: dict, field: str) -> Decimal:
+  value = number(values, field)
+  if value < 0:
+    raise ValueError(f"{field} must be non-negative")
+  return value
+
+
+def efficiency(values: dict, field: str) -> Decimal:
+  value = number(values, field)
+  if not 0 < value <= 1:
+    raise ValueError(f"{field} must be a fraction in (0, 1]")
+  return value
+
+
+def peak_power(rule: dict) -> dict[str, Decimal]:
+  chiller, fan, pump = (rule[key] for key in ("chiller", "fan", "pump"))
+  cop = number(chiller, "effectiveCop")
+  if cop <= 0:
+    raise ValueError("effectiveCop must be positive")
+  fans = nonnegative(fan, "activeCount")
+  if fans != fans.to_integral_value():
+    raise ValueError("activeCount must be a whole number")
+  # W = (m³/s) × Pa. Fan input uses kW of shaft power per active unit.
+  return {
+      "chiller": nonnegative(chiller, "thermalLoadKw") / cop,
+      "fan": fans * nonnegative(fan, "shaftKwPerFan") * nonnegative(fan, "powerFraction")
+      / efficiency(fan, "driveEfficiency"),
+      "pump": nonnegative(pump, "flowM3S") * nonnegative(pump, "pressureDropPa")
+      / (1000 * efficiency(pump, "combinedEfficiency")),
+  }
+
+
 def check(payload: dict) -> dict:
   rule = payload["rule"]
-  location, candidate = table(payload["candidate"], payload["candidate_data"])
+  kind = rule["kind"]
+  if kind == "present_value":
+    location, reported_factor = factor_cell(
+        payload["candidate"], payload["candidate_data"], rule["reportedCell"],
+    )
+  else:
+    location, candidate = table(payload["candidate"], payload["candidate_data"])
   findings = []
   count = 0
+  calculation = None
 
   def fail(**finding):
     nonlocal count
@@ -100,7 +176,7 @@ def check(payload: dict) -> dict:
     if len(findings) < MAX_FINDINGS:
       findings.append(finding)
 
-  if rule["kind"] == "precedence":
+  if kind == "precedence":
     source, dependencies = table(rule["dependencies"], payload["source_data"])
     schedule = {}
     for line, row in candidate:
@@ -123,12 +199,10 @@ def check(payload: dict) -> dict:
         fail(source=f"{source}:{line}", row=successor_line, predecessor=preceding,
              successor=following, actual_start=str(start), minimum_start=str(finish))
     checked = len(dependencies)
-  elif rule["kind"] == "sum":
+  elif kind == "sum":
     source = rule["sourceLocation"]
     expected = number(rule, "expected")
-    tolerance = number({"tolerance": rule.get("tolerance", "0")}, "tolerance")
-    if tolerance < 0:
-      raise ValueError("Tolerance must be non-negative")
+    tolerance = tolerance_for(rule)
     with localcontext() as ctx:
       ctx.prec = 320
       actual = sum(number(row, rule["column"]) for _, row in candidate)
@@ -136,11 +210,54 @@ def check(payload: dict) -> dict:
         fail(column=rule["column"], actual=str(actual), expected=str(expected),
              tolerance=str(tolerance))
     checked = len(candidate)
+  elif kind == "peak_power":
+    source = rule["sourceLocation"]
+    tolerance = tolerance_for(rule)
+    line = rule["row"]
+    row = next((row for number_, row in candidate if number_ == line), None)
+    if row is None:
+      raise ValueError(f"{location}:{line} is not a populated scenario row")
+    with localcontext() as ctx:
+      ctx.prec = 50
+      powers = peak_power(rule)
+      powers["total"] = sum(powers.values())
+      limit = nonnegative(rule, "limitKw")
+      for component, expected in powers.items():
+        column = rule["columns"][component]
+        actual = number(row, column)
+        if abs(actual - expected) > tolerance:
+          fail(row=line, column=column, actual_kw=str(actual), expected_kw=str(expected),
+               tolerance_kw=str(tolerance))
+      if powers["total"] > limit:
+        fail(row=line, source=rule["limitSource"], reason="Recomputed demand exceeds the limit",
+             actual_kw=str(powers["total"]), limit_kw=str(limit))
+    calculation = {"row": line, "recomputed_kw": {k: str(v) for k, v in powers.items()},
+                   "limit_kw": str(limit), "limit_source": rule["limitSource"]}
+    checked = 1
+  elif kind == "present_value":
+    source = rule["sourceLocation"]
+    tolerance = tolerance_for(rule)
+    study = nonnegative(rule, "studyCumulative")
+    delay = nonnegative(rule, "delayCumulative")
+    if study < delay:
+      raise ValueError("The delay factor exceeds the cumulative study factor")
+    with localcontext() as ctx:
+      ctx.prec = 320
+      expected = study - delay
+      if abs(reported_factor - expected) > tolerance:
+        fail(cell=rule["reportedCell"], actual=str(reported_factor), expected=str(expected),
+             tolerance=str(tolerance))
+    calculation = {"study_cumulative": str(study), "delay_cumulative": str(delay),
+                   "expected": str(expected), "actual": str(reported_factor)}
+    checked = 1
   else:
     raise ValueError("Unknown verification rule")
-  return {"status": "fail" if count else "pass", "rule": rule["kind"],
-          "candidate": location, "source": source, "input_rows_checked": checked,
-          "failure_count": count, "findings": findings}
+  report = {"status": "fail" if count else "pass", "rule": kind,
+            "candidate": location, "source": source, "input_rows_checked": checked,
+            "failure_count": count, "findings": findings}
+  if calculation is not None:
+    report["calculation"] = calculation
+  return report
 
 
 if __name__ == "__main__":

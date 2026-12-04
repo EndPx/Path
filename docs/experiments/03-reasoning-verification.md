@@ -52,6 +52,10 @@ Implement reusable checks for properties present in permitted inputs. The public
 
 The branch implements `verify_table` for CSV and XLSX files, including exact members inside a ZIP. It reopens the requested file through the relay and checks either numeric finish-to-start dependencies from a separate source table or a decimal sum against a source-derived total and tolerance. It reports source, output location and actual versus required values. Workbook values are read from saved cells. Missing formula caches are reported as unchecked when a required value cannot be parsed. Pi uses the existing shell for calculation and the verifier for candidate and final-file checks. Geometry and other engineering verification still require task-derived checks.
 
+Two optional rules audit a selected design against independently sourced inputs. Use `peak_power` on one saved scenario row when the source basis supports load divided by effective COP, fan shaft power adjusted for operating fraction and drive efficiency, and hydraulic power adjusted for pump/drive efficiency. Supply flow in m³/s, differential pressure in Pa and the coincidence limit in kW. Check the reported chiller, fan, pump and total kW, then compare the recomputed total with the source limit. Rounding tolerance applies only to reported values.
+
+Use `present_value` on an exact XLSX cell, including a workbook inside the ZIP. Supply the cumulative study and construction-delay factors from the same source series and base date. The check compares their difference with the saved factor. Both rules report source locations and calculated values. They require the agent to establish the applicable inputs from project sources. One peak check covers the selected scenario.
+
 ### Comparison plan
 
 Use three small fixtures: a valid schedule, a predecessor violation and a corrected schedule with a stale CSV in its final ZIP. Verify that the check accepts the first, localizes the second and detects the discrepancy in the third.
