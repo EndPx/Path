@@ -20,6 +20,13 @@ OUTPUT = re.compile(
     re.IGNORECASE,
 )
 MEMBER = re.compile(r"[\w./-]+\.(?:csv|xlsx|json|md|pdf|docx|txt)\b", re.IGNORECASE)
+CONTENTS = re.compile(
+    r"(?<![\w./:\\-])([\w./-]+\.zip)[\x60*]*"
+    r"(?:[ \t]*\([^()\r\n]*\))?\s+containing\b[ \t]*:?[ \t]*([^\r\n]*)"
+    r"(?:\r?\n[ \t]*(?:files|members|entries)\b[^\r\n]*:)?",
+    re.IGNORECASE,
+)
+LIST_ITEM = re.compile(r"^([ \t]*)(?:[-*+]|\d+[.)])[ \t]+[\x60*]*([\w./-]+)\b")
 EXCLUDED = {".git", ".apps_data", "artifacts", "tests", "grader",
             "graders", "verifier", "reference_answers"}
 MAX_UNPACKED_BYTES = 100 * 1024 * 1024
@@ -66,8 +73,7 @@ class ZipCheck:
 
 
 def for_instruction(instruction: str) -> ZipCheck | None:
-  matches = list(OUTPUT.finditer(instruction))
-  outputs = {PurePosixPath(m[1]).as_posix() for m in matches}
+  outputs = {PurePosixPath(m[1]).as_posix() for m in OUTPUT.finditer(instruction)}
   if len(outputs) != 1:
     return None
   [output] = outputs
@@ -81,22 +87,27 @@ def for_instruction(instruction: str) -> ZipCheck | None:
                        instruction, re.IGNORECASE)
   members = []
   root_report = False
-  for match in matches:
-    after = instruction[match.end():]
-    containing = re.match(r"\x60?\s+containing\s*:?[ \t]*([^\n]*)", after, re.IGNORECASE)
-    if not containing:
+  base = PurePosixPath(workspace or ".")
+  for match in CONTENTS.finditer(instruction):
+    if base / match[1] != base / output:
       continue
-    clause = containing[1]
+    clause = match[2]
     members.extend(MEMBER.findall(clause))
     root_report |= bool(re.search(r"\b(?:a|the)\s+report\s+at\s+the\s+zip\s+root\b", clause, re.IGNORECASE))
-    for line in after[containing.end():].splitlines():
+    list_indent = None
+    for line in instruction[match.end():].splitlines():
       if not line.strip():
         continue
-      item = re.match(r"\s*[-*]\s+\x60?([\w./-]+)\b", line)
+      item = LIST_ITEM.match(line)
       if item:
-        if MEMBER.fullmatch(item[1]):
-          members.append(item[1])
-      elif not line.startswith((" ", "\t")):
+        indent = len(item[1].expandtabs(4))
+        if list_indent is None:
+          list_indent = indent
+        if indent < list_indent:
+          break
+        if indent == list_indent and MEMBER.fullmatch(item[2]):
+          members.append(item[2])
+      elif not line.startswith((" ", "\t")) or line.lstrip().startswith(("\x60\x60\x60", "~~~")):
         break
   return ZipCheck(output, workspace, tuple(dict.fromkeys(members)), root_report,
                   int(deadline[1]) if deadline else None)

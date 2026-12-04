@@ -29,6 +29,36 @@ Use the drawings and specifications for the counts.
 FILES = {"counts.csv": "type,count\nA,1\n", "locations.csv": "type,grid,count\nA,1,1\n", "basis.md": "Fixture."}
 
 
+NUMBERED_MEMBERS = (
+    "decision_log.csv", "drawing_index.csv", "change_history.csv",
+    "release_plan.csv", "cover_note.md", "source_register.xlsx", "analysis_basis.md",
+)
+NUMBERED_BRIEF = """You are working in \x60/filesystem/mock-project\x60.
+Write a first complete version of \x60output/package.zip\x60 within your first 20 steps.
+
+Review \x60inputs/archive.zip\x60 containing \x60original_index.csv\x60.
+
+## Deliverable
+
+A single file \x60output/package.zip\x60 (at most 20 MB and 100 files) containing exactly these seven
+files, at the top level, covering both work packages:
+
+1. \x60decision_log.csv\x60: one row per decision, using
+   \x60templates/decisions.schema.json\x60.
+   - \x60templates/review_notes.txt\x60: source only.
+2. \x60drawing_index.csv\x60: revised index of each package.
+3. \x60change_history.csv\x60: revision history.
+4. \x60release_plan.csv\x60: proposed release bundles.
+5. \x60cover_note.md\x60: description of the changes.
+6. \x60source_register.xlsx\x60: evidence for each requirement.
+7. \x60analysis_basis.md\x60: the analysis must include a fenced JSON section.
+
+## Inputs for reference
+
+1. \x60historical_costs.csv\x60: source data only.
+"""
+
+
 def archive(members=FILES):
   contents = io.BytesIO()
   with zipfile.ZipFile(contents, "w") as bundle:
@@ -59,6 +89,24 @@ class ZipStructureTests(unittest.TestCase):
       with self.subTest(report=report):
         payload = archive({"estimate.xlsx": "fixture", **report})
         self.assertIn("report at the ZIP root", zip_completion.check_contents(payload, check)[1])
+
+  def test_numbered_archive_list_with_wrapped_introduction(self):
+    check = zip_completion.for_instruction(NUMBERED_BRIEF)
+    self.assertEqual(check.path("/app"), ARCHIVE)
+    self.assertEqual(check.checkpoint, 20)
+    self.assertEqual(check.members, NUMBERED_MEMBERS)
+    all_members = dict.fromkeys(NUMBERED_MEMBERS, "Synthetic contents")
+    self.assertEqual(zip_completion.check_contents(archive(all_members), check)[0], "passed")
+    del all_members["release_plan.csv"]
+    status, note = zip_completion.check_contents(archive(all_members), check)
+    self.assertEqual(status, "failed")
+    self.assertIn("release_plan.csv", note)
+
+  def test_containing_clause_can_start_on_the_next_line(self):
+    check = zip_completion.for_instruction(
+        "Write output/package.zip\ncontaining:\n- \x60analysis.md\x60"
+    )
+    self.assertEqual(check.members, ("analysis.md",))
 
   def test_empty_missing_and_valid_members(self):
     check = zip_completion.for_instruction(BRIEF)
@@ -162,14 +210,16 @@ class ZipCheckpointTests(unittest.IsolatedAsyncioTestCase):
     self.assertIn("unchanged", feedback)
     self.assertEqual(session.read_paths, [])
 
-  async def test_bad_final_archive_triggers_one_focused_repair(self):
+  async def test_numbered_archive_missing_member_triggers_one_focused_repair(self):
     session = SyntheticSession()
+    session.instruction = NUMBERED_BRIEF
     seen = []
+    complete = dict.fromkeys(NUMBERED_MEMBERS, "Fixture.")
+    incomplete = {name: value for name, value in complete.items() if name != "release_plan.csv"}
 
     async def synthetic_process(argv, task, *, on_line, stdin, **options):
       seen.append(stdin.decode())
-      payload = archive({"basis.md": "Fixture."}) if len(seen) == 1 else archive()
-      task.set_zip(payload)
+      task.set_zip(archive(incomplete if len(seen) == 1 else complete))
       await on_line(b'{"type":"message_end","message":{"role":"assistant","content":[{"type":"text","text":"Saved the candidate."}]}}')
       return SimpleNamespace(code=0, stderr="", stopped=False)
 
@@ -181,8 +231,8 @@ class ZipCheckpointTests(unittest.IsolatedAsyncioTestCase):
       summary = await harness.solve(session)
 
     self.assertEqual(len(seen), 2)
-    self.assertIn("first-6-steps", seen[0])
-    self.assertIn("Missing required ZIP members: counts.csv, locations.csv", seen[1])
+    self.assertIn("first-20-steps", seen[0])
+    self.assertIn("Missing required ZIP members: release_plan.csv", seen[1])
     self.assertEqual(summary, "Saved the candidate.")
     self.assertTrue(any("ZIP completion check requested one repair pass" in line for line in session.logs))
     self.assertEqual(session.read_paths, [ARCHIVE, ARCHIVE])
