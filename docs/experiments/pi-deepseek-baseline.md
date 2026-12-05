@@ -1,8 +1,8 @@
 # Baseline lokal Pi + DeepSeek V4.1 Flash 1017
 
-Snapshot 2026-12-05, 22:45 WIB. **22 dari 29** task punya skor valid.
+Snapshot 2026-12-05, 23:36 WIB. **24 dari 29** task punya skor valid.
 
-Starter Pi memakai DeepSeek V4.1 Flash 1017 MaaS di GCP. Folder task berisi hasil yang lolos pemeriksaan, final message, dan trajectory yang disaring. Trajectory mencatat urutan panggilan tool dan status, tanpa prompt, isi proyek, perintah mentah, atau isi respons tool.
+Starter Pi memakai DeepSeek V4.1 Flash 1017 MaaS di GCP. Folder task berisi hasil yang lolos pemeriksaan, final message, dan trajectory yang disaring. Trajectory menampilkan langkah, kategori operasi tool, jenis file yang disebut, dan nama deliverable yang tersedia di GitHub. Versi publik menyaring prompt, pesan agent, command mentah, dan isi respons tool.
 
 | No. | Public task | Metode grading | Judge aktual | Skor |
 |---:|---|---|---|---:|
@@ -28,8 +28,8 @@ Starter Pi memakai DeepSeek V4.1 Flash 1017 MaaS di GCP. Folder task berisi hasi
 | 20 | [wind-diaphragm-shear](pi-deepseek-baseline/wind-diaphragm-shear/) | Checks | Tidak berlaku | 10,48% |
 | 21 | [seismic-diaphragm-shear](pi-deepseek-baseline/seismic-diaphragm-shear/) | Checks | Tidak berlaku | 18,49% |
 | 22 | [roof-deck-design](pi-deepseek-baseline/roof-deck-design/) | Checks | Tidak berlaku | 7,14% |
-| 23 | fill-compaction-acceptance | Rubric | Menunggu skor | — |
-| 24 | shoring-design-verification | Rubric | Menunggu skor | — |
+| 23 | [fill-compaction-acceptance](pi-deepseek-baseline/fill-compaction-acceptance/) | Rubric | Gemma 4 26B A4B IT | 90,74% |
+| 24 | [shoring-design-verification](pi-deepseek-baseline/shoring-design-verification/) | Rubric | Gemma 4 26B A4B IT | 100,00% |
 | 25 | emergency-spillway-check | Rubric | Menunggu skor | — |
 | 26 | pre-application-capacity-response | Rubric | Menunggu skor | — |
 | 27 | permission-to-operate-memo | Rubric | Menunggu skor | — |

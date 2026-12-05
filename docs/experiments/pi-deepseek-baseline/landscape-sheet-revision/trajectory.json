@@ -1,10 +1,13 @@
 {
-  "schema": "path.trajectory.redacted.v1",
+  "schema": "path.trajectory.redacted.v2",
+  "task": "landscape-sheet-revision",
+  "detail": "Operations are derived from tool arguments. Only names of published deliverables are shown.",
   "redacted_fields": [
-    "user input",
-    "model messages",
-    "tool arguments",
-    "tool response content"
+    "task prompt",
+    "agent message text",
+    "raw commands",
+    "tool response content",
+    "internal paths and URLs"
   ],
   "steps": [
     {
@@ -13,8 +16,14 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 6760
+          "operations": [
+            "change_directory",
+            "list_files",
+            "find_files",
+            "read_text"
+          ],
+          "output_chars": 6760,
+          "exit_code": 0
         }
       ]
     },
@@ -24,8 +33,13 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 572
+          "operations": [
+            "change_directory",
+            "emit_text",
+            "list_files"
+          ],
+          "output_chars": 572,
+          "exit_code": 0
         }
       ]
     },
@@ -35,6 +49,10 @@
       "tool_calls": [
         {
           "tool": "read_file",
+          "operations": [
+            "read_file"
+          ],
+          "location": "task_workspace",
           "output_chars": 1363
         }
       ]
@@ -45,8 +63,12 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 125
+          "operations": [
+            "change_directory",
+            "search_text"
+          ],
+          "output_chars": 125,
+          "exit_code": 0
         }
       ]
     },
@@ -56,8 +78,15 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 15330
+          "operations": [
+            "change_directory",
+            "run_python"
+          ],
+          "file_types_mentioned": [
+            "xlsx"
+          ],
+          "output_chars": 15330,
+          "exit_code": 0
         }
       ]
     },
@@ -67,8 +96,18 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 20000
+          "operations": [
+            "change_directory",
+            "extract_pdf_text",
+            "count_lines",
+            "read_text"
+          ],
+          "file_types_mentioned": [
+            "pdf",
+            "txt"
+          ],
+          "output_chars": 20000,
+          "exit_code": 0
         }
       ]
     },
@@ -78,8 +117,17 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 14838
+          "operations": [
+            "change_directory",
+            "extract_pdf_text",
+            "read_text"
+          ],
+          "file_types_mentioned": [
+            "pdf",
+            "txt"
+          ],
+          "output_chars": 14838,
+          "exit_code": 0
         }
       ]
     },
@@ -89,8 +137,15 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 20000
+          "operations": [
+            "change_directory",
+            "extract_pdf_text"
+          ],
+          "file_types_mentioned": [
+            "pdf"
+          ],
+          "output_chars": 20000,
+          "exit_code": 0
         }
       ]
     },
@@ -100,6 +155,10 @@
       "tool_calls": [
         {
           "tool": "read_file",
+          "operations": [
+            "read_file"
+          ],
+          "location": "task_workspace",
           "output_chars": 3299
         }
       ]
@@ -110,8 +169,15 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 17054
+          "operations": [
+            "change_directory",
+            "run_python"
+          ],
+          "file_types_mentioned": [
+            "xlsx"
+          ],
+          "output_chars": 17054,
+          "exit_code": 0
         }
       ]
     },
@@ -121,8 +187,14 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 13288
+          "operations": [
+            "change_directory"
+          ],
+          "file_types_mentioned": [
+            "pdf"
+          ],
+          "output_chars": 13288,
+          "exit_code": 0
         }
       ]
     },
@@ -132,8 +204,16 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 12667
+          "operations": [
+            "change_directory",
+            "extract_pdf_text",
+            "read_text"
+          ],
+          "file_types_mentioned": [
+            "pdf"
+          ],
+          "output_chars": 12667,
+          "exit_code": 0
         }
       ]
     },
@@ -143,8 +223,18 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 9403
+          "operations": [
+            "change_directory",
+            "extract_pdf_text",
+            "read_or_filter_text",
+            "emit_text",
+            "read_text"
+          ],
+          "file_types_mentioned": [
+            "pdf"
+          ],
+          "output_chars": 9403,
+          "exit_code": 0
         }
       ]
     },
@@ -154,8 +244,18 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 8380
+          "operations": [
+            "change_directory",
+            "extract_pdf_text",
+            "search_text",
+            "read_text",
+            "emit_text"
+          ],
+          "file_types_mentioned": [
+            "pdf"
+          ],
+          "output_chars": 8380,
+          "exit_code": 0
         }
       ]
     },
@@ -165,8 +265,18 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 20000
+          "operations": [
+            "change_directory",
+            "run_python",
+            "emit_text",
+            "extract_pdf_text"
+          ],
+          "file_types_mentioned": [
+            "pdf",
+            "xlsx"
+          ],
+          "output_chars": 20000,
+          "exit_code": 0
         }
       ]
     },
@@ -176,8 +286,16 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 4096
+          "operations": [
+            "change_directory",
+            "run_python",
+            "read_text"
+          ],
+          "file_types_mentioned": [
+            "pdf"
+          ],
+          "output_chars": 4096,
+          "exit_code": 0
         }
       ]
     },
@@ -187,8 +305,12 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 366
+          "operations": [
+            "change_directory",
+            "run_python"
+          ],
+          "output_chars": 366,
+          "exit_code": 0
         }
       ]
     },
@@ -198,8 +320,12 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 15
+          "operations": [
+            "change_directory",
+            "emit_text"
+          ],
+          "output_chars": 15,
+          "exit_code": 0
         }
       ]
     },
@@ -209,6 +335,11 @@
       "tool_calls": [
         {
           "tool": "write_file",
+          "operations": [
+            "write_file"
+          ],
+          "file_type": "md",
+          "exported_file": "Memo_to_Callaway_L4_Tree_Revision_2026-10-31.md",
           "output_chars": 27
         }
       ]
@@ -219,8 +350,13 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 20
+          "operations": [
+            "change_directory",
+            "run_python",
+            "emit_text"
+          ],
+          "output_chars": 20,
+          "exit_code": 0
         }
       ]
     },
@@ -230,6 +366,11 @@
       "tool_calls": [
         {
           "tool": "write_file",
+          "operations": [
+            "write_file"
+          ],
+          "file_type": "py",
+          "location": "task_workspace",
           "output_chars": 26
         }
       ]
@@ -240,8 +381,21 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 460
+          "operations": [
+            "change_directory",
+            "run_python",
+            "convert_document",
+            "list_files"
+          ],
+          "file_types_mentioned": [
+            "docx",
+            "py"
+          ],
+          "exported_files_mentioned": [
+            "Memo_to_Callaway_L4_Tree_Revision_2026-10-31.docx"
+          ],
+          "output_chars": 460,
+          "exit_code": 0
         }
       ]
     },
@@ -251,8 +405,22 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 4981
+          "operations": [
+            "change_directory",
+            "extract_pdf_text",
+            "read_text",
+            "emit_text",
+            "inspect_pdf",
+            "search_text"
+          ],
+          "file_types_mentioned": [
+            "pdf"
+          ],
+          "exported_files_mentioned": [
+            "Memo_to_Callaway_L4_Tree_Revision_2026-10-31.pdf"
+          ],
+          "output_chars": 4981,
+          "exit_code": 0
         }
       ]
     },
@@ -262,8 +430,16 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 389
+          "operations": [
+            "change_directory",
+            "remove_file",
+            "list_files"
+          ],
+          "file_types_mentioned": [
+            "py"
+          ],
+          "output_chars": 389,
+          "exit_code": 0
         }
       ]
     },
@@ -273,15 +449,26 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 7705
+          "operations": [
+            "change_directory",
+            "search_text",
+            "read_text"
+          ],
+          "file_types_mentioned": [
+            "md"
+          ],
+          "exported_files_mentioned": [
+            "Memo_to_Callaway_L4_Tree_Revision_2026-10-31.md"
+          ],
+          "output_chars": 7705,
+          "exit_code": 0
         }
       ]
     },
     {
       "step_id": 27,
       "source": "agent",
-      "tool_calls": []
+      "event": "agent_message"
     }
   ],
   "final_metrics": {

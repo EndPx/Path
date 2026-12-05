@@ -1,0 +1,20 @@
+Delivered.
+
+## 1. Memo — `/filesystem/Thelbridge_Verification_Memo_Item048_BlockB.docx`
+
+Built on `Thelbridge_Verification_Memo_TEMPLATE_v2.docx` (page setup, fonts, numbering, bold section headings, signature block all preserved; template instruction text removed). Sections:
+
+1. **PURPOSE** — Item 048, Rev.1 as supplemented by Rev.2 (KE-L-2026-0713, 07/13/2026), verified against logged groundwater/subsurface conditions; due 07/20/2026; 08/10/2026 start gated on closure.
+2. **DOCUMENTS REVIEWED** — 18 numbered entries (GIR, Appendix A logs/GW record to 06/28/2026, KGI-FO-2026-0528, DBM, Specs 31 20 00 / 31 50 00, S-101/S-201/S-102/A-501, 31-SH-B Rev.1 + Rev.2, 31-DW-A, Submittal Register, RFI log, fill and pile records, CB-GEO-004, CB-STR-011, register, correspondence).
+3. **BASIS OF REVIEW** — 12 governing requirements by number (GIR §7.1, §7.2, §8.2, §9.4, §9.6; DBM §6.2, §6.4/§7.2; Spec 31 20 00 1.1.B.2; S-101/S-201; 31-DW-A §1/§7; register conventions), plus the review method applied.
+4. **FINDINGS** — 18 findings, each citing document and page/sheet, with working shown: base-heave at controlled head **FS 1.60 (648/405.6 psf, passes)**; at head of record **FS 0.58 (fails)**; toe check 1.55 not reproducible as free-earth; 19,610 lb/ft loading reproduces but retained-side below subgrade dropped; anchor 56.2 kips depends on passive toe credit (125.2 kips if lost, bond 108.6 kips exhausted); proof/lock-off 74.8/42.2 kips; piezo trigger El. 727.0 sits outside the 0.4 ft tolerance to FS 1.50 at El. 726.9; toe El. 719.5 only 0.5 ft into aquifer, not credited as cutoff, contradicts 31-DW-A's El. 722.0 cutoff; relief wells un-engineered (no yields/rates/standby/NPDES); fill consolidation and downdrag; mat/caps/piles already built under the footprint (pile shaft 75 of 85 kips at risk, utilisation 0.75→0.84); envelope designed to El. 742.0 only. Finding 18 states what is verified and carries forward as-is.
+5. **CONCLUSION AND RECOMMENDATION** — Determination; carries-forward vs not; effect on permanent work; five required products with named responsible parties (Kesterline Rev.3 sealed; Kelbrook concurrence; Calloway Braddock CB-GEO-004 re-issue with downdrag, with Item 049; Rowan Bay Block B dewatering/sequence + NPDES; anchor proof-test criteria); meaning for 08/10/2026.
+
+Signed A. Vance, Project Engineer / Owner's Representative, 07/20/2026.
+
+## 2. Register response (A. Vance, 07/20/2026)
+
+> **Item 048 — Block B Plant-Room Support of Excavation (31-SH-B Rev.1 + Rev.2 / KE-L-2026-0713). Disposition: NOT VERIFIED. Status: Open.**
+> Current revision reviewed against GIR KGI-2024-0417 Rev.2 and the logged groundwater record to 06/28/2026. Rev.2 correctly withdraws the Rev.1 dry-excavation assumption and its base-heave check is arithmetically correct at the pumped head of El. 726.5 (FS 1.60, DBM §6.2). It does not demonstrate adequacy at the confined head of record (FS 0.58 at El. 738.0); the piezometer stop-work trigger at El. 727.0 lies outside the 0.4 ft of head tolerance to FS 1.50 (El. 726.9); the toe-embedment check (FS 1.55) is not reproducible as a free-earth check; the tieback design load of 56.2 kips rests on passive toe credit on the same 6 ft plug; the seepage path is not closed (toe 0.5 ft into the aquifer, expressly not credited as a cutoff, inconsistent with the El. 722.0 slurry cutoff described in 31-DW-A); the relief-well system is not engineered (no yields, rates, standby power or NPDES status); and the effect of the excavation on the permanent mat, pile caps and 48 driven piles, and on the consolidation/downdrag of the clay, is not addressed. Items 048 and 049 must be closed together. Required before release: sealed Kesterline Rev.3; Kelbrook geotechnical concurrence; Calloway Braddock re-issued CB-GEO-004 with downdrag; Rowan Bay Block B dewatering and sequencing plan. Excavation mobilisation for 08/10/2026 is not released; 08/10/2026 remains achievable only if the sealed revision is received by 07/31/2026.
+
+**Final status: Open — not closed.**

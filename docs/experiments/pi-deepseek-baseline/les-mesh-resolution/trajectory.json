@@ -1,10 +1,13 @@
 {
-  "schema": "path.trajectory.redacted.v1",
+  "schema": "path.trajectory.redacted.v2",
+  "task": "les-mesh-resolution",
+  "detail": "Operations are derived from tool arguments. Only names of published deliverables are shown.",
   "redacted_fields": [
-    "user input",
-    "model messages",
-    "tool arguments",
-    "tool response content"
+    "task prompt",
+    "agent message text",
+    "raw commands",
+    "tool response content",
+    "internal paths and URLs"
   ],
   "steps": [
     {
@@ -13,6 +16,10 @@
       "tool_calls": [
         {
           "tool": "http",
+          "operations": [
+            "request_task_service"
+          ],
+          "method": "POST",
           "output_chars": 357
         }
       ]
@@ -23,6 +30,10 @@
       "tool_calls": [
         {
           "tool": "http",
+          "operations": [
+            "request_task_service"
+          ],
+          "method": "POST",
           "output_chars": 9
         }
       ]
@@ -33,6 +44,10 @@
       "tool_calls": [
         {
           "tool": "http",
+          "operations": [
+            "request_task_service"
+          ],
+          "method": "POST",
           "output_chars": 85
         }
       ]
@@ -43,6 +58,10 @@
       "tool_calls": [
         {
           "tool": "http",
+          "operations": [
+            "request_task_service"
+          ],
+          "method": "POST",
           "output_chars": 93
         }
       ]
@@ -53,6 +72,10 @@
       "tool_calls": [
         {
           "tool": "http",
+          "operations": [
+            "request_task_service"
+          ],
+          "method": "POST",
           "output_chars": 20000
         }
       ]
@@ -63,8 +86,12 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 1978
+          "operations": [
+            "change_directory",
+            "read_text"
+          ],
+          "output_chars": 1978,
+          "exit_code": 0
         }
       ]
     },
@@ -74,8 +101,11 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 212
+          "operations": [
+            "change_directory"
+          ],
+          "output_chars": 212,
+          "exit_code": 0
         }
       ]
     },
@@ -85,8 +115,12 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 2547
+          "operations": [
+            "change_directory",
+            "sort_text"
+          ],
+          "output_chars": 2547,
+          "exit_code": 0
         }
       ]
     },
@@ -96,8 +130,15 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 14497
+          "operations": [
+            "change_directory",
+            "run_python"
+          ],
+          "file_types_mentioned": [
+            "docx"
+          ],
+          "output_chars": 14497,
+          "exit_code": 0
         }
       ]
     },
@@ -107,8 +148,17 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 20000
+          "operations": [
+            "change_directory",
+            "read_text",
+            "emit_text"
+          ],
+          "file_types_mentioned": [
+            "csv",
+            "txt"
+          ],
+          "output_chars": 20000,
+          "exit_code": 0
         }
       ]
     },
@@ -118,8 +168,15 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 400
+          "operations": [
+            "change_directory",
+            "run_python"
+          ],
+          "file_types_mentioned": [
+            "pdf"
+          ],
+          "output_chars": 400,
+          "exit_code": 0
         }
       ]
     },
@@ -129,8 +186,14 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 1,
-          "output_chars": 232
+          "operations": [
+            "change_directory",
+            "run_python",
+            "read_text",
+            "search_text"
+          ],
+          "output_chars": 232,
+          "exit_code": 1
         }
       ]
     },
@@ -140,8 +203,15 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 20000
+          "operations": [
+            "change_directory",
+            "extract_pdf_text"
+          ],
+          "file_types_mentioned": [
+            "pdf"
+          ],
+          "output_chars": 20000,
+          "exit_code": 0
         }
       ]
     },
@@ -151,8 +221,16 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 19327
+          "operations": [
+            "change_directory",
+            "extract_pdf_text",
+            "read_text"
+          ],
+          "file_types_mentioned": [
+            "pdf"
+          ],
+          "output_chars": 19327,
+          "exit_code": 0
         }
       ]
     },
@@ -162,8 +240,18 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 5590
+          "operations": [
+            "change_directory",
+            "read_text",
+            "emit_text",
+            "count_lines"
+          ],
+          "file_types_mentioned": [
+            "csv",
+            "txt"
+          ],
+          "output_chars": 5590,
+          "exit_code": 0
         }
       ]
     },
@@ -173,8 +261,15 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 18301
+          "operations": [
+            "change_directory",
+            "read_or_filter_text"
+          ],
+          "file_types_mentioned": [
+            "txt"
+          ],
+          "output_chars": 18301,
+          "exit_code": 0
         }
       ]
     },
@@ -184,8 +279,15 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 19007
+          "operations": [
+            "change_directory",
+            "read_or_filter_text"
+          ],
+          "file_types_mentioned": [
+            "txt"
+          ],
+          "output_chars": 19007,
+          "exit_code": 0
         }
       ]
     },
@@ -195,8 +297,15 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 2269
+          "operations": [
+            "change_directory",
+            "read_or_filter_text"
+          ],
+          "file_types_mentioned": [
+            "txt"
+          ],
+          "output_chars": 2269,
+          "exit_code": 0
         }
       ]
     },
@@ -206,8 +315,15 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 16283
+          "operations": [
+            "change_directory",
+            "run_python"
+          ],
+          "file_types_mentioned": [
+            "docx"
+          ],
+          "output_chars": 16283,
+          "exit_code": 0
         }
       ]
     },
@@ -217,8 +333,17 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 20000
+          "operations": [
+            "change_directory",
+            "extract_pdf_text",
+            "read_text",
+            "emit_text"
+          ],
+          "file_types_mentioned": [
+            "pdf"
+          ],
+          "output_chars": 20000,
+          "exit_code": 0
         }
       ]
     },
@@ -228,8 +353,15 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 1,
-          "output_chars": 536
+          "operations": [
+            "change_directory",
+            "run_python"
+          ],
+          "file_types_mentioned": [
+            "csv"
+          ],
+          "output_chars": 536,
+          "exit_code": 1
         }
       ]
     },
@@ -239,8 +371,17 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 2533
+          "operations": [
+            "change_directory",
+            "read_text",
+            "emit_text",
+            "search_text"
+          ],
+          "file_types_mentioned": [
+            "csv"
+          ],
+          "output_chars": 2533,
+          "exit_code": 0
         }
       ]
     },
@@ -250,8 +391,15 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 425
+          "operations": [
+            "change_directory",
+            "run_python"
+          ],
+          "file_types_mentioned": [
+            "csv"
+          ],
+          "output_chars": 425,
+          "exit_code": 0
         }
       ]
     },
@@ -261,8 +409,12 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 345
+          "operations": [
+            "change_directory",
+            "read_text"
+          ],
+          "output_chars": 345,
+          "exit_code": 0
         }
       ]
     },
@@ -272,8 +424,18 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 6311
+          "operations": [
+            "change_directory",
+            "run_python",
+            "emit_text",
+            "read_text"
+          ],
+          "file_types_mentioned": [
+            "docx",
+            "txt"
+          ],
+          "output_chars": 6311,
+          "exit_code": 0
         }
       ]
     },
@@ -283,8 +445,17 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 753
+          "operations": [
+            "change_directory",
+            "run_python",
+            "search_text",
+            "read_text"
+          ],
+          "file_types_mentioned": [
+            "csv"
+          ],
+          "output_chars": 753,
+          "exit_code": 0
         }
       ]
     },
@@ -294,8 +465,15 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 332
+          "operations": [
+            "change_directory",
+            "run_python"
+          ],
+          "file_types_mentioned": [
+            "csv"
+          ],
+          "output_chars": 332,
+          "exit_code": 0
         }
       ]
     },
@@ -305,8 +483,17 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 11504
+          "operations": [
+            "change_directory",
+            "extract_pdf_text",
+            "read_text",
+            "emit_text"
+          ],
+          "file_types_mentioned": [
+            "pdf"
+          ],
+          "output_chars": 11504,
+          "exit_code": 0
         }
       ]
     },
@@ -316,8 +503,12 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 205
+          "operations": [
+            "change_directory",
+            "run_python"
+          ],
+          "output_chars": 205,
+          "exit_code": 0
         }
       ]
     },
@@ -327,8 +518,11 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 56
+          "operations": [
+            "change_directory"
+          ],
+          "output_chars": 56,
+          "exit_code": 0
         }
       ]
     },
@@ -338,6 +532,11 @@
       "tool_calls": [
         {
           "tool": "write_file",
+          "operations": [
+            "write_file"
+          ],
+          "file_type": "py",
+          "location": "task_workspace",
           "output_chars": 27
         }
       ]
@@ -348,8 +547,20 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 158
+          "operations": [
+            "change_directory",
+            "run_python",
+            "list_files"
+          ],
+          "file_types_mentioned": [
+            "docx",
+            "py"
+          ],
+          "exported_files_mentioned": [
+            "CFDME-2025-041_resolution_note_revA.docx"
+          ],
+          "output_chars": 158,
+          "exit_code": 0
         }
       ]
     },
@@ -359,8 +570,24 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 71
+          "operations": [
+            "change_directory",
+            "remove_file",
+            "create_directory",
+            "convert_document",
+            "list_files",
+            "inspect_pdf",
+            "search_text"
+          ],
+          "file_types_mentioned": [
+            "docx",
+            "pdf"
+          ],
+          "exported_files_mentioned": [
+            "CFDME-2025-041_resolution_note_revA.docx"
+          ],
+          "output_chars": 71,
+          "exit_code": 0
         }
       ]
     },
@@ -370,8 +597,16 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 124
+          "operations": [
+            "change_directory",
+            "render_pdf",
+            "list_files"
+          ],
+          "file_types_mentioned": [
+            "pdf"
+          ],
+          "output_chars": 124,
+          "exit_code": 0
         }
       ]
     },
@@ -381,6 +616,11 @@
       "tool_calls": [
         {
           "tool": "read_file",
+          "operations": [
+            "read_file"
+          ],
+          "file_type": "png",
+          "location": "temporary",
           "output_chars": 20000
         }
       ]
@@ -391,8 +631,16 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 9655
+          "operations": [
+            "change_directory",
+            "extract_pdf_text",
+            "read_or_filter_text"
+          ],
+          "file_types_mentioned": [
+            "pdf"
+          ],
+          "output_chars": 9655,
+          "exit_code": 0
         }
       ]
     },
@@ -402,8 +650,16 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 19907
+          "operations": [
+            "change_directory",
+            "extract_pdf_text",
+            "read_or_filter_text"
+          ],
+          "file_types_mentioned": [
+            "pdf"
+          ],
+          "output_chars": 19907,
+          "exit_code": 0
         }
       ]
     },
@@ -413,8 +669,28 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 3526
+          "operations": [
+            "change_directory",
+            "run_python",
+            "remove_file",
+            "create_directory",
+            "convert_document",
+            "inspect_pdf",
+            "search_text",
+            "extract_pdf_text",
+            "read_or_filter_text",
+            "read_text"
+          ],
+          "file_types_mentioned": [
+            "docx",
+            "pdf",
+            "py"
+          ],
+          "exported_files_mentioned": [
+            "CFDME-2025-041_resolution_note_revA.docx"
+          ],
+          "output_chars": 3526,
+          "exit_code": 0
         }
       ]
     },
@@ -424,8 +700,21 @@
       "tool_calls": [
         {
           "tool": "exec",
-          "exit_code": 0,
-          "output_chars": 1406
+          "operations": [
+            "change_directory",
+            "run_python",
+            "remove_file",
+            "list_files"
+          ],
+          "file_types_mentioned": [
+            "docx",
+            "py"
+          ],
+          "exported_files_mentioned": [
+            "CFDME-2025-041_resolution_note_revA.docx"
+          ],
+          "output_chars": 1406,
+          "exit_code": 0
         }
       ]
     },
@@ -435,6 +724,10 @@
       "tool_calls": [
         {
           "tool": "http",
+          "operations": [
+            "request_task_service"
+          ],
+          "method": "DELETE",
           "output_chars": 9
         }
       ]
@@ -442,7 +735,7 @@
     {
       "step_id": 42,
       "source": "agent",
-      "tool_calls": []
+      "event": "agent_message"
     }
   ],
   "final_metrics": {
