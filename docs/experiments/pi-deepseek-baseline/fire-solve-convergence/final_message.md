@@ -1,0 +1,13 @@
+Delivered: **`/filesystem/CFDME-2025-041_transient_solve_disposition_revA.docx`** — 12 pages, firm letterhead (project/date/reference/PE-line header, document ID + page-number footer), dated 10/10/2025, rev A.
+
+Structure and what it settles:
+
+1. **Disposition** — attempt 3 closed; no fourth steady attempt.
+2. **Residual plateau** — Cetegen–Ahmed at D = 3.00 m gives **0.87 Hz / 1.15 s**; attempt 3's probes showed **0.87 Hz / 1.15 s**, i.e. **0.00 % frequency, 0.05 % period** (rounding only). The plateau is physical puffing → **no steady solution exists** (rev 4 §4; Fr = 0.92/1.48/2.21 → mixed convection).
+3. **Setup standing** — 13-item conformance table: 10 non-conforming (the case is the DWA high-altitude aero case: rhoSimpleFoam, kOmegaSST, no combustion, no radiation, 26 500 Pa/223 K/0.4 kg/m³, no ABL inlet, single-region adiabatic); mesh + checkMesh + resolution study conforming. The non-conforming item is **the case itself** → **returned**; physics rebuilt, mesh retained.
+4. **Authorized run** — full time-control block (adjustTimeStep yes, maxCo 0.9, maxDeltaT 0.01 s from the firm reference dictionary, writeControl adjustableRunTime, **writeInterval 0.04 s = 28.9 samples/period**, **endTime 24.00 s**), with the max-write-interval vs. min-end-time conflict (31.00 s statistical minimum) resolved explicitly and the settled-window shortfall disclosed. Diff table lists every differing entry against Mulshi's block, both values.
+5. **Mesh/verification** — production mesh attributes table; verification covers D*/dx = 7.52 and Pope 0.84 on a fluid-only 60 m study, does **not** cover the conjugate mesh, cavity/tie TKE, time-step refinement, or GCI (forbidden for LES); carry-forward and inlet defining-setting tables included.
+6. **Cost** — 3.01 s/iteration → **1 h 00 min–2 h 00 min per case**, **6 h 02 min–12 h 03 min** matrix; basis condition-by-condition (2 not met); Courant margin 0.0 % (Δt ≈ 2.2 × 10⁻³ s) → **9 h 07 min/case, 54 h 43 min matrix**; what the figure is worth if the basis fails. Attempt 3: **6 h 41 min, 424.3 CPU·h, 800 iterations, 0.00 s resolved**; 6.7× / 3.3× / 0.7×; usability table refuses the cycle-averaged field.
+7. **Conditions, reviewer record, signature, stamp block** with the verbatim boundary language: *"CFD thermal analysis only. Fire-resistance rating certified separately by others."*
+
+All units SI; simulated time to 2 dp; wall clock in h/min; frequency, period 2 dp; write interval 4 dp.

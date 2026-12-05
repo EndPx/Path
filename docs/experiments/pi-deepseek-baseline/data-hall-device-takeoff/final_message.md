@@ -1,0 +1,1 @@
+Now the specs, then E-002 and the drawing notes. Let me read specs quickly and E-002.

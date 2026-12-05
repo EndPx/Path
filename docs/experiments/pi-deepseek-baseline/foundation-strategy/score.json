@@ -1,0 +1,8 @@
+{
+  "score": 0.23125,
+  "kind": "checks-judge",
+  "judge": "Gemma 4 26B A4B IT",
+  "via_regrade": true,
+  "task": "foundation-strategy",
+  "files": 1
+}

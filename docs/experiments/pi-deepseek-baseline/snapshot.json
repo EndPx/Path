@@ -1,0 +1,213 @@
+{
+  "wib": "2026-12-05T22:45+07:00",
+  "types": {
+    "seismic-diaphragm-shear": "checks",
+    "data-hall-device-takeoff": "checks",
+    "solar-witness-test-package": "rubric",
+    "foundation-strategy": "checks-judge",
+    "pre-application-capacity-response": "rubric",
+    "landscape-sheet-revision": "rubric",
+    "wind-diaphragm-shear": "checks",
+    "data-center-site-model": "checks",
+    "footing-settlement-verification": "rubric",
+    "shoring-design-verification": "rubric",
+    "engineers-estimate-check": "rubric",
+    "data-hall-mep-routing-offset": "checks",
+    "fill-compaction-acceptance": "rubric",
+    "roof-deck-design": "checks",
+    "emergency-spillway-check": "rubric",
+    "fire-test-validation-memo": "rubric",
+    "fire-solve-convergence": "rubric",
+    "lv-cable-sizing": "checks-judge",
+    "division-26-specifications": "checks",
+    "eor-review-corrections": "checks-judge",
+    "solar-supplemental-review": "rubric",
+    "cooling-water-flush-plan": "checks",
+    "backfeed-energization-reply": "rubric",
+    "les-mesh-resolution": "rubric",
+    "data-hall-mep-routing": "checks",
+    "mv-conveyance-study": "checks",
+    "frame-extension-method": "checks",
+    "permission-to-operate-memo": "rubric",
+    "heat-rejection-life-cycle-cost": "checks"
+  },
+  "scores": {
+    "cooling-water-flush-plan": {
+      "score": 0.158333,
+      "kind": "checks",
+      "judge": null,
+      "via_regrade": false,
+      "task": "cooling-water-flush-plan",
+      "files": 1
+    },
+    "data-center-site-model": {
+      "score": 0.0,
+      "kind": "checks",
+      "judge": null,
+      "via_regrade": false,
+      "task": "data-center-site-model",
+      "files": 1
+    },
+    "data-hall-device-takeoff": {
+      "score": 0.0,
+      "kind": "checks",
+      "judge": null,
+      "via_regrade": false,
+      "task": "data-hall-device-takeoff",
+      "files": 0
+    },
+    "data-hall-mep-routing": {
+      "score": 0.0,
+      "kind": "checks",
+      "judge": null,
+      "via_regrade": false,
+      "task": "data-hall-mep-routing",
+      "files": 1
+    },
+    "data-hall-mep-routing-offset": {
+      "score": 0.0,
+      "kind": "checks",
+      "judge": null,
+      "via_regrade": false,
+      "task": "data-hall-mep-routing-offset",
+      "files": 1
+    },
+    "division-26-specifications": {
+      "score": 0.123387,
+      "kind": "checks",
+      "judge": null,
+      "via_regrade": false,
+      "task": "division-26-specifications",
+      "files": 1
+    },
+    "engineers-estimate-check": {
+      "score": 0.086957,
+      "kind": "rubric",
+      "judge": "Gemma 4 26B A4B IT",
+      "via_regrade": true,
+      "task": "engineers-estimate-check",
+      "files": 1
+    },
+    "eor-review-corrections": {
+      "score": 0.0,
+      "kind": "checks-judge",
+      "judge": null,
+      "via_regrade": false,
+      "task": "eor-review-corrections",
+      "files": 0
+    },
+    "fire-solve-convergence": {
+      "score": 1.0,
+      "kind": "rubric",
+      "judge": "Gemma 4 26B A4B IT",
+      "via_regrade": true,
+      "task": "fire-solve-convergence",
+      "files": 1
+    },
+    "fire-test-validation-memo": {
+      "score": 0.980769,
+      "kind": "rubric",
+      "judge": "Gemma 4 26B A4B IT",
+      "via_regrade": true,
+      "task": "fire-test-validation-memo",
+      "files": 3
+    },
+    "footing-settlement-verification": {
+      "score": 1.0,
+      "kind": "rubric",
+      "judge": "Gemma 4 26B A4B IT",
+      "via_regrade": true,
+      "task": "footing-settlement-verification",
+      "files": 1
+    },
+    "foundation-strategy": {
+      "score": 0.23125,
+      "kind": "checks-judge",
+      "judge": "Gemma 4 26B A4B IT",
+      "via_regrade": true,
+      "task": "foundation-strategy",
+      "files": 1
+    },
+    "frame-extension-method": {
+      "score": 0.2804,
+      "kind": "checks",
+      "judge": null,
+      "via_regrade": false,
+      "task": "frame-extension-method",
+      "files": 1
+    },
+    "heat-rejection-life-cycle-cost": {
+      "score": 0.271429,
+      "kind": "checks",
+      "judge": null,
+      "via_regrade": false,
+      "task": "heat-rejection-life-cycle-cost",
+      "files": 1
+    },
+    "landscape-sheet-revision": {
+      "score": 1.0,
+      "kind": "rubric",
+      "judge": "Gemma 4 26B A4B IT",
+      "via_regrade": true,
+      "task": "landscape-sheet-revision",
+      "files": 3
+    },
+    "les-mesh-resolution": {
+      "score": 0.121951,
+      "kind": "rubric",
+      "judge": "Gemma 4 26B A4B IT",
+      "via_regrade": true,
+      "task": "les-mesh-resolution",
+      "files": 1
+    },
+    "lv-cable-sizing": {
+      "score": 0.0,
+      "kind": "checks-judge",
+      "judge": null,
+      "via_regrade": false,
+      "task": "lv-cable-sizing",
+      "files": 0
+    },
+    "mv-conveyance-study": {
+      "score": 0.261197,
+      "kind": "checks",
+      "judge": null,
+      "via_regrade": false,
+      "task": "mv-conveyance-study",
+      "files": 1
+    },
+    "roof-deck-design": {
+      "score": 0.071429,
+      "kind": "checks",
+      "judge": null,
+      "via_regrade": false,
+      "task": "roof-deck-design",
+      "files": 1
+    },
+    "seismic-diaphragm-shear": {
+      "score": 0.184874,
+      "kind": "checks",
+      "judge": null,
+      "via_regrade": false,
+      "task": "seismic-diaphragm-shear",
+      "files": 1
+    },
+    "solar-supplemental-review": {
+      "score": 1.0,
+      "kind": "rubric",
+      "judge": "Gemma 4 26B A4B IT",
+      "via_regrade": false,
+      "task": "solar-supplemental-review",
+      "files": 1
+    },
+    "wind-diaphragm-shear": {
+      "score": 0.104762,
+      "kind": "checks",
+      "judge": null,
+      "via_regrade": false,
+      "task": "wind-diaphragm-shear",
+      "files": 1
+    }
+  },
+  "held": []
+}

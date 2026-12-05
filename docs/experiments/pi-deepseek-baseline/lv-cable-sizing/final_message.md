@@ -1,0 +1,1 @@
+SIDX missing inside optimize? It's imported via `from data import *`... let me check.

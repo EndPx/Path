@@ -1,0 +1,8 @@
+{
+  "score": 0.121951,
+  "kind": "rubric",
+  "judge": "Gemma 4 26B A4B IT",
+  "via_regrade": true,
+  "task": "les-mesh-resolution",
+  "files": 1
+}

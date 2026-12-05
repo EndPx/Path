@@ -1,123 +1,37 @@
 # Baseline lokal Pi + DeepSeek V4.1 Flash 1017
 
-Snapshot 5 Desember 2026, 22.32 WIB. Model agent `deepseek-ai/deepseek-v4.1-flash-1017-maas` pada GCP.
+Snapshot 2026-12-05, 22:45 WIB. **22 dari 29** task punya skor valid.
 
-**21 dari 29** task punya skor valid. Tujuh dinilai Gemma 4 26B A4B IT MaaS, 12 memakai cek otomatis, dan dua mendapat 0% pada pemeriksaan awal deliverable.
+Starter Pi memakai DeepSeek V4.1 Flash 1017 MaaS di GCP. Folder task berisi hasil yang lolos pemeriksaan, final message, dan trajectory yang disaring. Trajectory mencatat urutan panggilan tool dan status, tanpa prompt, isi proyek, perintah mentah, atau isi respons tool.
 
-Skor bersumber dari evaluator dengan `measured: true`. Regrade memakai output yang telah disimpan. Ini baseline eksperimen lokal.
-
-| No. | Public task | Skor | Penilaian |
-|---:|---|---:|---|
-| 1 | [data-hall-mep-routing](#data-hall-mep-routing) | 0,00% | Cek otomatis PLE |
-| 2 | [fire-test-validation-memo](#fire-test-validation-memo) | 98,08% | Gemma 4 26B A4B IT MaaS |
-| 3 | [data-hall-mep-routing-offset](#data-hall-mep-routing-offset) | 0,00% | Cek otomatis PLE |
-| 4 | [eor-review-corrections](#eor-review-corrections) | 0,00% | Cek awal deliverable, tanpa panggilan judge |
-| 5 | [foundation-strategy](#foundation-strategy) | 23,13% | Gemma 4 26B A4B IT MaaS |
-| 6 | [landscape-sheet-revision](#landscape-sheet-revision) | 100,00% | Gemma 4 26B A4B IT MaaS |
-| 7 | [data-center-site-model](#data-center-site-model) | 0,00% | Cek otomatis PLE |
-| 8 | [engineers-estimate-check](#engineers-estimate-check) | 8,70% | Gemma 4 26B A4B IT MaaS |
-| 9 | [footing-settlement-verification](#footing-settlement-verification) | 100,00% | Gemma 4 26B A4B IT MaaS |
-| 10 | [solar-supplemental-review](#solar-supplemental-review) | 100,00% | Gemma 4 26B A4B IT MaaS |
-| 11 | `solar-witness-test-package` | — | Menunggu skor valid |
-| 12 | [frame-extension-method](#frame-extension-method) | 28,04% | Cek otomatis PLE |
-| 13 | [fire-solve-convergence](#fire-solve-convergence) | 100,00% | Gemma 4 26B A4B IT MaaS |
-| 14 | `les-mesh-resolution` | — | Menunggu skor valid |
-| 15 | [mv-conveyance-study](#mv-conveyance-study) | 26,12% | Cek otomatis PLE |
-| 16 | [data-hall-device-takeoff](#data-hall-device-takeoff) | 0,00% | Cek otomatis PLE |
-| 17 | [division-26-specifications](#division-26-specifications) | 12,34% | Cek otomatis PLE |
-| 18 | [heat-rejection-life-cycle-cost](#heat-rejection-life-cycle-cost) | 27,14% | Cek otomatis PLE |
-| 19 | [cooling-water-flush-plan](#cooling-water-flush-plan) | 15,83% | Cek otomatis PLE |
-| 20 | [wind-diaphragm-shear](#wind-diaphragm-shear) | 10,48% | Cek otomatis PLE |
-| 21 | [seismic-diaphragm-shear](#seismic-diaphragm-shear) | 18,49% | Cek otomatis PLE |
-| 22 | [roof-deck-design](#roof-deck-design) | 7,14% | Cek otomatis PLE |
-| 23 | `fill-compaction-acceptance` | — | Menunggu skor valid |
-| 24 | `shoring-design-verification` | — | Menunggu skor valid |
-| 25 | `emergency-spillway-check` | — | Menunggu skor valid |
-| 26 | `pre-application-capacity-response` | — | Menunggu skor valid |
-| 27 | `permission-to-operate-memo` | — | Menunggu skor valid |
-| 28 | `backfeed-energization-reply` | — | Menunggu skor valid |
-| 29 | [lv-cable-sizing](#lv-cable-sizing) | 0,00% | Cek awal deliverable, tanpa panggilan judge |
-
-## data-hall-mep-routing
-
-Skor **0,00%**. Cek otomatis PLE.
-
-## fire-test-validation-memo
-
-Skor **98,08%**. Gemma 4 26B A4B IT MaaS. Dinilai ulang dari deliverable tersimpan.
-
-## data-hall-mep-routing-offset
-
-Skor **0,00%**. Cek otomatis PLE.
-
-## eor-review-corrections
-
-Skor **0,00%**. Cek awal deliverable, tanpa panggilan judge. Verifier tidak menangkap `submission.zip`.
-
-## foundation-strategy
-
-Skor **23,13%**. Gemma 4 26B A4B IT MaaS. Dinilai ulang dari deliverable tersimpan.
-
-## landscape-sheet-revision
-
-Skor **100,00%**. Gemma 4 26B A4B IT MaaS. Dinilai ulang dari deliverable tersimpan.
-
-## data-center-site-model
-
-Skor **0,00%**. Cek otomatis PLE.
-
-## engineers-estimate-check
-
-Skor **8,70%**. Gemma 4 26B A4B IT MaaS. Dinilai ulang dari deliverable tersimpan.
-
-## footing-settlement-verification
-
-Skor **100,00%**. Gemma 4 26B A4B IT MaaS. Dinilai ulang dari deliverable tersimpan.
-
-## solar-supplemental-review
-
-Skor **100,00%**. Gemma 4 26B A4B IT MaaS.
-
-## frame-extension-method
-
-Skor **28,04%**. Cek otomatis PLE.
-
-## fire-solve-convergence
-
-Skor **100,00%**. Gemma 4 26B A4B IT MaaS. Dinilai ulang dari deliverable tersimpan.
-
-## mv-conveyance-study
-
-Skor **26,12%**. Cek otomatis PLE.
-
-## data-hall-device-takeoff
-
-Skor **0,00%**. Cek otomatis PLE.
-
-## division-26-specifications
-
-Skor **12,34%**. Cek otomatis PLE.
-
-## heat-rejection-life-cycle-cost
-
-Skor **27,14%**. Cek otomatis PLE.
-
-## cooling-water-flush-plan
-
-Skor **15,83%**. Cek otomatis PLE.
-
-## wind-diaphragm-shear
-
-Skor **10,48%**. Cek otomatis PLE.
-
-## seismic-diaphragm-shear
-
-Skor **18,49%**. Cek otomatis PLE.
-
-## roof-deck-design
-
-Skor **7,14%**. Cek otomatis PLE.
-
-## lv-cable-sizing
-
-Skor **0,00%**. Cek awal deliverable, tanpa panggilan judge. Verifier tidak menangkap `submission.zip`.
+| No. | Public task | Metode grading | Judge aktual | Skor |
+|---:|---|---|---|---:|
+| 1 | [data-hall-mep-routing](pi-deepseek-baseline/data-hall-mep-routing/) | Checks | Tidak berlaku | 0,00% |
+| 2 | [fire-test-validation-memo](pi-deepseek-baseline/fire-test-validation-memo/) | Rubric | Gemma 4 26B A4B IT | 98,08% |
+| 3 | [data-hall-mep-routing-offset](pi-deepseek-baseline/data-hall-mep-routing-offset/) | Checks | Tidak berlaku | 0,00% |
+| 4 | [eor-review-corrections](pi-deepseek-baseline/eor-review-corrections/) | Checks + Judge | Tidak dipanggil | 0,00% |
+| 5 | [foundation-strategy](pi-deepseek-baseline/foundation-strategy/) | Checks + Judge | Gemma 4 26B A4B IT | 23,12% |
+| 6 | [landscape-sheet-revision](pi-deepseek-baseline/landscape-sheet-revision/) | Rubric | Gemma 4 26B A4B IT | 100,00% |
+| 7 | [data-center-site-model](pi-deepseek-baseline/data-center-site-model/) | Checks | Tidak berlaku | 0,00% |
+| 8 | [engineers-estimate-check](pi-deepseek-baseline/engineers-estimate-check/) | Rubric | Gemma 4 26B A4B IT | 8,70% |
+| 9 | [footing-settlement-verification](pi-deepseek-baseline/footing-settlement-verification/) | Rubric | Gemma 4 26B A4B IT | 100,00% |
+| 10 | [solar-supplemental-review](pi-deepseek-baseline/solar-supplemental-review/) | Rubric | Gemma 4 26B A4B IT | 100,00% |
+| 11 | solar-witness-test-package | Rubric | Menunggu skor | — |
+| 12 | [frame-extension-method](pi-deepseek-baseline/frame-extension-method/) | Checks | Tidak berlaku | 28,04% |
+| 13 | [fire-solve-convergence](pi-deepseek-baseline/fire-solve-convergence/) | Rubric | Gemma 4 26B A4B IT | 100,00% |
+| 14 | [les-mesh-resolution](pi-deepseek-baseline/les-mesh-resolution/) | Rubric | Gemma 4 26B A4B IT | 12,20% |
+| 15 | [mv-conveyance-study](pi-deepseek-baseline/mv-conveyance-study/) | Checks | Tidak berlaku | 26,12% |
+| 16 | [data-hall-device-takeoff](pi-deepseek-baseline/data-hall-device-takeoff/) | Checks | Tidak berlaku | 0,00% |
+| 17 | [division-26-specifications](pi-deepseek-baseline/division-26-specifications/) | Checks | Tidak berlaku | 12,34% |
+| 18 | [heat-rejection-life-cycle-cost](pi-deepseek-baseline/heat-rejection-life-cycle-cost/) | Checks | Tidak berlaku | 27,14% |
+| 19 | [cooling-water-flush-plan](pi-deepseek-baseline/cooling-water-flush-plan/) | Checks | Tidak berlaku | 15,83% |
+| 20 | [wind-diaphragm-shear](pi-deepseek-baseline/wind-diaphragm-shear/) | Checks | Tidak berlaku | 10,48% |
+| 21 | [seismic-diaphragm-shear](pi-deepseek-baseline/seismic-diaphragm-shear/) | Checks | Tidak berlaku | 18,49% |
+| 22 | [roof-deck-design](pi-deepseek-baseline/roof-deck-design/) | Checks | Tidak berlaku | 7,14% |
+| 23 | fill-compaction-acceptance | Rubric | Menunggu skor | — |
+| 24 | shoring-design-verification | Rubric | Menunggu skor | — |
+| 25 | emergency-spillway-check | Rubric | Menunggu skor | — |
+| 26 | pre-application-capacity-response | Rubric | Menunggu skor | — |
+| 27 | permission-to-operate-memo | Rubric | Menunggu skor | — |
+| 28 | backfeed-energization-reply | Rubric | Menunggu skor | — |
+| 29 | [lv-cable-sizing](pi-deepseek-baseline/lv-cable-sizing/) | Checks + Judge | Tidak dipanggil | 0,00% |

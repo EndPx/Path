@@ -1,0 +1,8 @@
+{
+  "score": 1.0,
+  "kind": "rubric",
+  "judge": "Gemma 4 26B A4B IT",
+  "via_regrade": true,
+  "task": "landscape-sheet-revision",
+  "files": 3
+}
