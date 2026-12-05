@@ -1,0 +1,9 @@
+{
+  "score": 0.163934,
+  "kind": "rubric",
+  "judge": "Gemma 4 26B A4B IT",
+  "via_regrade": true,
+  "task": "backfeed-energization-reply",
+  "files": 0,
+  "withheld_files": 104
+}

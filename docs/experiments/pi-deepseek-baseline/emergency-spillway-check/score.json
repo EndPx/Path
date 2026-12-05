@@ -1,0 +1,8 @@
+{
+  "score": 0.702703,
+  "kind": "rubric",
+  "judge": "Gemma 4 26B A4B IT",
+  "via_regrade": true,
+  "task": "emergency-spillway-check",
+  "files": 1
+}

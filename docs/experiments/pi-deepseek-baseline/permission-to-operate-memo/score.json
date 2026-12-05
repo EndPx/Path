@@ -1,0 +1,9 @@
+{
+  "score": 0.159091,
+  "kind": "rubric",
+  "judge": "Gemma 4 26B A4B IT",
+  "via_regrade": true,
+  "task": "permission-to-operate-memo",
+  "files": 0,
+  "withheld_files": 105
+}
