@@ -1,1 +1,684 @@
-{"schema":"path.trajectory.redacted.v1","redacted_fields":["user input","model messages","tool arguments","tool response content"],"steps":[{"step_id":2,"source":"agent","tool_calls":[{"tool":"http","output_chars":357}]},{"step_id":3,"source":"agent","tool_calls":[{"tool":"http","output_chars":9}]},{"step_id":4,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":1808}]},{"step_id":5,"source":"agent","tool_calls":[{"tool":"http","output_chars":85}]},{"step_id":6,"source":"agent","tool_calls":[{"tool":"http","output_chars":93}]},{"step_id":7,"source":"agent","tool_calls":[{"tool":"http","output_chars":20000}]},{"step_id":8,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":1236}]},{"step_id":9,"source":"agent","tool_calls":[{"tool":"exec","exit_code":1,"output_chars":225}]},{"step_id":10,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":415}]},{"step_id":11,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":102}]},{"step_id":12,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":20000}]},{"step_id":13,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":20000}]},{"step_id":14,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":16768}]},{"step_id":15,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":10468}]},{"step_id":16,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":646}]},{"step_id":17,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":10345}]},{"step_id":18,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":5859}]},{"step_id":19,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":19732}]},{"step_id":20,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":8651}]},{"step_id":21,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":12}]},{"step_id":22,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":2677}]},{"step_id":23,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":1765}]},{"step_id":24,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":5777}]},{"step_id":25,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":349}]},{"step_id":26,"source":"agent","tool_calls":[{"tool":"read_file","output_chars":20000}]},{"step_id":27,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":10226}]},{"step_id":28,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":4286}]},{"step_id":29,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":10225}]},{"step_id":30,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":532}]},{"step_id":31,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":201}]},{"step_id":32,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":881}]},{"step_id":33,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":2140}]},{"step_id":34,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":502}]},{"step_id":35,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":6054}]},{"step_id":36,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":2681}]},{"step_id":37,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":224}]},{"step_id":38,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":4030}]},{"step_id":39,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":2935}]},{"step_id":40,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":211}]},{"step_id":41,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":1382}]},{"step_id":42,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":18}]},{"step_id":43,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":5725}]},{"step_id":44,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":135}]},{"step_id":45,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":169}]},{"step_id":46,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":22}]},{"step_id":47,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":122}]},{"step_id":48,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":1175}]},{"step_id":49,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":1205}]},{"step_id":50,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":9315}]},{"step_id":51,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":1398}]},{"step_id":52,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":767}]},{"step_id":53,"source":"agent","tool_calls":[{"tool":"read_file","output_chars":20000}]},{"step_id":54,"source":"agent","tool_calls":[{"tool":"write_file","output_chars":27}]},{"step_id":55,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":1260}]},{"step_id":56,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":411}]},{"step_id":57,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":2515}]},{"step_id":58,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":927}]},{"step_id":59,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":3454}]},{"step_id":60,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":1365}]},{"step_id":61,"source":"agent","tool_calls":[{"tool":"exec","exit_code":0,"output_chars":220}]},{"step_id":62,"source":"agent","tool_calls":[{"tool":"http","output_chars":9}]},{"step_id":63,"source":"agent","tool_calls":[]}],"final_metrics":{"total_prompt_tokens":2936228,"total_completion_tokens":18569,"total_cached_tokens":2775040,"total_steps":63}}
+{
+  "schema": "path.trajectory.redacted.v1",
+  "redacted_fields": [
+    "user input",
+    "model messages",
+    "tool arguments",
+    "tool response content"
+  ],
+  "steps": [
+    {
+      "step_id": 2,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "http",
+          "output_chars": 357
+        }
+      ]
+    },
+    {
+      "step_id": 3,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "http",
+          "output_chars": 9
+        }
+      ]
+    },
+    {
+      "step_id": 4,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 1808
+        }
+      ]
+    },
+    {
+      "step_id": 5,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "http",
+          "output_chars": 85
+        }
+      ]
+    },
+    {
+      "step_id": 6,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "http",
+          "output_chars": 93
+        }
+      ]
+    },
+    {
+      "step_id": 7,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "http",
+          "output_chars": 20000
+        }
+      ]
+    },
+    {
+      "step_id": 8,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 1236
+        }
+      ]
+    },
+    {
+      "step_id": 9,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 1,
+          "output_chars": 225
+        }
+      ]
+    },
+    {
+      "step_id": 10,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 415
+        }
+      ]
+    },
+    {
+      "step_id": 11,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 102
+        }
+      ]
+    },
+    {
+      "step_id": 12,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 20000
+        }
+      ]
+    },
+    {
+      "step_id": 13,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 20000
+        }
+      ]
+    },
+    {
+      "step_id": 14,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 16768
+        }
+      ]
+    },
+    {
+      "step_id": 15,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 10468
+        }
+      ]
+    },
+    {
+      "step_id": 16,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 646
+        }
+      ]
+    },
+    {
+      "step_id": 17,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 10345
+        }
+      ]
+    },
+    {
+      "step_id": 18,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 5859
+        }
+      ]
+    },
+    {
+      "step_id": 19,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 19732
+        }
+      ]
+    },
+    {
+      "step_id": 20,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 8651
+        }
+      ]
+    },
+    {
+      "step_id": 21,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 12
+        }
+      ]
+    },
+    {
+      "step_id": 22,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 2677
+        }
+      ]
+    },
+    {
+      "step_id": 23,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 1765
+        }
+      ]
+    },
+    {
+      "step_id": 24,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 5777
+        }
+      ]
+    },
+    {
+      "step_id": 25,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 349
+        }
+      ]
+    },
+    {
+      "step_id": 26,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "output_chars": 20000
+        }
+      ]
+    },
+    {
+      "step_id": 27,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 10226
+        }
+      ]
+    },
+    {
+      "step_id": 28,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 4286
+        }
+      ]
+    },
+    {
+      "step_id": 29,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 10225
+        }
+      ]
+    },
+    {
+      "step_id": 30,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 532
+        }
+      ]
+    },
+    {
+      "step_id": 31,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 201
+        }
+      ]
+    },
+    {
+      "step_id": 32,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 881
+        }
+      ]
+    },
+    {
+      "step_id": 33,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 2140
+        }
+      ]
+    },
+    {
+      "step_id": 34,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 502
+        }
+      ]
+    },
+    {
+      "step_id": 35,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 6054
+        }
+      ]
+    },
+    {
+      "step_id": 36,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 2681
+        }
+      ]
+    },
+    {
+      "step_id": 37,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 224
+        }
+      ]
+    },
+    {
+      "step_id": 38,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 4030
+        }
+      ]
+    },
+    {
+      "step_id": 39,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 2935
+        }
+      ]
+    },
+    {
+      "step_id": 40,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 211
+        }
+      ]
+    },
+    {
+      "step_id": 41,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 1382
+        }
+      ]
+    },
+    {
+      "step_id": 42,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 18
+        }
+      ]
+    },
+    {
+      "step_id": 43,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 5725
+        }
+      ]
+    },
+    {
+      "step_id": 44,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 135
+        }
+      ]
+    },
+    {
+      "step_id": 45,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 169
+        }
+      ]
+    },
+    {
+      "step_id": 46,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 22
+        }
+      ]
+    },
+    {
+      "step_id": 47,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 122
+        }
+      ]
+    },
+    {
+      "step_id": 48,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 1175
+        }
+      ]
+    },
+    {
+      "step_id": 49,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 1205
+        }
+      ]
+    },
+    {
+      "step_id": 50,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 9315
+        }
+      ]
+    },
+    {
+      "step_id": 51,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 1398
+        }
+      ]
+    },
+    {
+      "step_id": 52,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 767
+        }
+      ]
+    },
+    {
+      "step_id": 53,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "output_chars": 20000
+        }
+      ]
+    },
+    {
+      "step_id": 54,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "write_file",
+          "output_chars": 27
+        }
+      ]
+    },
+    {
+      "step_id": 55,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 1260
+        }
+      ]
+    },
+    {
+      "step_id": 56,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 411
+        }
+      ]
+    },
+    {
+      "step_id": 57,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 2515
+        }
+      ]
+    },
+    {
+      "step_id": 58,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 927
+        }
+      ]
+    },
+    {
+      "step_id": 59,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 3454
+        }
+      ]
+    },
+    {
+      "step_id": 60,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 1365
+        }
+      ]
+    },
+    {
+      "step_id": 61,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "exec",
+          "exit_code": 0,
+          "output_chars": 220
+        }
+      ]
+    },
+    {
+      "step_id": 62,
+      "source": "agent",
+      "tool_calls": [
+        {
+          "tool": "http",
+          "output_chars": 9
+        }
+      ]
+    },
+    {
+      "step_id": 63,
+      "source": "agent",
+      "tool_calls": []
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 2936228,
+    "total_completion_tokens": 18569,
+    "total_cached_tokens": 2775040,
+    "total_steps": 63
+  }
+}
