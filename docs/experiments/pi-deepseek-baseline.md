@@ -1,8 +1,10 @@
 # Baseline lokal Pi + DeepSeek V4.1 Flash 1017
 
-Snapshot 2026-12-06, 03:16 WIB. **27 dari 29** task punya skor valid.
+Snapshot 2026-12-06, 07:01 WIB. **29 dari 29** task punya skor valid.
 
 Starter Pi memakai DeepSeek V4.1 Flash 1017 MaaS di GCP. Klik nama task untuk membuka deliverable dan final message. Kolom Trajectory membuka JSON berformat ATIF yang mempertahankan langkah, argumen tool yang dapat dibagikan, dan contoh respons perhitungan. Prompt, isi data proyek, dan keluaran tool yang belum dapat dipisahkan dari input disaring.
+
+Untuk mencocokkan langkah di trajectory dengan brief, buka Instruction dan Project files pada tabel Notion. Input resmi tersedia setelah meminta akses ke [dataset PLE di Hugging Face](https://huggingface.co/datasets/google/physical-engineerings-last-exam).
 
 File evaluator untuk backfeed-energization-reply dan permission-to-operate-memo ditahan karena paketnya memuat salinan input proyek.
 
@@ -18,7 +20,7 @@ File evaluator untuk backfeed-energization-reply dan permission-to-operate-memo 
 | 8 | [engineers-estimate-check](pi-deepseek-baseline/engineers-estimate-check/) | Rubric | Gemma 4 26B A4B IT | 8,70% | [JSON](pi-deepseek-baseline/engineers-estimate-check/trajectory.json) |
 | 9 | [footing-settlement-verification](pi-deepseek-baseline/footing-settlement-verification/) | Rubric | Gemma 4 26B A4B IT | 100,00% | [JSON](pi-deepseek-baseline/footing-settlement-verification/trajectory.json) |
 | 10 | [solar-supplemental-review](pi-deepseek-baseline/solar-supplemental-review/) | Rubric | Gemma 4 26B A4B IT | 100,00% | [JSON](pi-deepseek-baseline/solar-supplemental-review/trajectory.json) |
-| 11 | solar-witness-test-package | Rubric | Gemma 4 26B A4B IT · HTTP 403 | Belum terukur | — |
+| 11 | [solar-witness-test-package](pi-deepseek-baseline/solar-witness-test-package/) | Rubric | Gemma 4 26B A4B IT | 65,67% | [JSON](pi-deepseek-baseline/solar-witness-test-package/trajectory.json) |
 | 12 | [frame-extension-method](pi-deepseek-baseline/frame-extension-method/) | Checks | Tidak berlaku | 28,04% | [JSON](pi-deepseek-baseline/frame-extension-method/trajectory.json) |
 | 13 | [fire-solve-convergence](pi-deepseek-baseline/fire-solve-convergence/) | Rubric | Gemma 4 26B A4B IT | 100,00% | [JSON](pi-deepseek-baseline/fire-solve-convergence/trajectory.json) |
 | 14 | [les-mesh-resolution](pi-deepseek-baseline/les-mesh-resolution/) | Rubric | Gemma 4 26B A4B IT | 12,20% | [JSON](pi-deepseek-baseline/les-mesh-resolution/trajectory.json) |
@@ -33,7 +35,7 @@ File evaluator untuk backfeed-energization-reply dan permission-to-operate-memo 
 | 23 | [fill-compaction-acceptance](pi-deepseek-baseline/fill-compaction-acceptance/) | Rubric | Gemma 4 26B A4B IT | 90,74% | [JSON](pi-deepseek-baseline/fill-compaction-acceptance/trajectory.json) |
 | 24 | [shoring-design-verification](pi-deepseek-baseline/shoring-design-verification/) | Rubric | Gemma 4 26B A4B IT | 100,00% | [JSON](pi-deepseek-baseline/shoring-design-verification/trajectory.json) |
 | 25 | [emergency-spillway-check](pi-deepseek-baseline/emergency-spillway-check/) | Rubric | Gemma 4 26B A4B IT | 70,27% | [JSON](pi-deepseek-baseline/emergency-spillway-check/trajectory.json) |
-| 26 | pre-application-capacity-response | Rubric | Gemma 4 26B A4B IT · HTTP 403 | Belum terukur | — |
+| 26 | [pre-application-capacity-response](pi-deepseek-baseline/pre-application-capacity-response/) | Rubric | Gemma 4 26B A4B IT | 100,00% | [JSON](pi-deepseek-baseline/pre-application-capacity-response/trajectory.json) |
 | 27 | [permission-to-operate-memo](pi-deepseek-baseline/permission-to-operate-memo/) | Rubric | Gemma 4 26B A4B IT | 15,91% | [JSON](pi-deepseek-baseline/permission-to-operate-memo/trajectory.json) |
 | 28 | [backfeed-energization-reply](pi-deepseek-baseline/backfeed-energization-reply/) | Rubric | Gemma 4 26B A4B IT | 16,39% | [JSON](pi-deepseek-baseline/backfeed-energization-reply/trajectory.json) |
 | 29 | [lv-cable-sizing](pi-deepseek-baseline/lv-cable-sizing/) | Checks + Judge | Tidak dipanggil | 0,00% | [JSON](pi-deepseek-baseline/lv-cable-sizing/trajectory.json) |

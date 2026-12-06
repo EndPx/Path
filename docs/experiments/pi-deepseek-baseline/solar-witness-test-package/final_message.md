@@ -1,0 +1,11 @@
+Done.
+
+**Deliverable:** `Municipal_Witness_Test_Package.docx` (COMM-MUN-WTP-2025-07 Rev 0, 17 pp., 16 tables), filed in the Program Office's municipal commissioning folder in the document store at `/DER_Program/Commissioning/Municipal/` (a working copy is also at `/filesystem/Documentation/`). It covers, for the record as at 07/14/2025:
+
+1. **Scope** — six checklists in the batch, none withdrawn/on-hold/screening-held; Tresbay left the population on 07/09/2025 on withdrawal of its request, leaving **five arrays in scope**.
+2. **CEL look-up** against the current edition (CEL-2025-Q2, eff. 04/30/2025) on the inverter actually installed, per ENG-PRC-014 Rev 3 §3/§4.1.
+3. **Carriage calls and, for the two not carried, the test package** — Darnwick (Arvexa PV-750, absent from Q2 and Q4) and Holcott (Selvix SV-720, superseded Q4 listing only — footnote is informational): tests T-1…T-5 (IEEE 1547.1 trips, anti-islanding, ride-through per DIS-01 §6, Volt-VAR, breaker/POI interlock) plus T-6 as PTO telemetry gate, with basis, performer/witness, prerequisites on file, non-deferral rule and array-specific gaps.
+4. **Case tracking (OpenProject project 3)** — batch determination **#47 (closed)**; scheduling items **#48** (Darnwick) and **#49** (Holcott), both related to #47; parent case #45 moved to In progress with the determination recorded. Closure test shows package arrays and scheduling items agree one for one.
+5. **Waiver disposition left untouched** — reserved to Standards Engineering for the three carried arrays.
+
+Two things worth your attention: the batch-level "waiver eligible" pre-marks on the checklists are right at four arrays and **wrong at Darnwick and Holcott**; and Tresbay's 07/09/2025 withdrawal is on the case file but appears in neither the 07/14/2025 queue exports nor the withdrawal log — flagged in Appendix B for a POL-QM-05 §2.2/§4.2 closure entry (relevant to APUC request 1(d)). A companion wiki record was also filed at `der-program/commissioning/municipal/batch-determination-2025-07-14` (page 54).

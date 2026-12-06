@@ -1,0 +1,9 @@
+{
+  "score": 0.656716,
+  "kind": "rubric",
+  "judge": "Gemma 4 26B A4B IT",
+  "via_regrade": true,
+  "task": "solar-witness-test-package",
+  "files": 1,
+  "omitted_capture_files": 220
+}
