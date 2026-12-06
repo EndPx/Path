@@ -112,6 +112,37 @@ class TableRuleTests(unittest.TestCase):
       with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
         self.check(rule, factor=factor)
 
+  def capacity(self, intervals, limits=b"pool,capacity\nNorth,4\nSouth,2\n"):
+    return verify_table.check({
+        "candidate": {"path": "plan.csv"},
+        "candidate_data": base64.b64encode(b"resource,start,end,units\n" + intervals).decode(),
+        "source_data": base64.b64encode(limits).decode(),
+        "rule": dict(kind="concurrent_capacity", capacities={"path": "limits.csv"},
+                     resource="resource", start="start", finish="end", demand="units",
+                     limitResource="pool", limit="capacity", unit="pallets"),
+    })
+
+  def test_capacity_sums_overlaps_but_not_touching_intervals_or_other_resources(self):
+    intervals = b"North,0,2,4\nNorth,2,3,4\nSouth,1,3,2\n"
+    self.assertEqual(self.capacity(intervals)["status"], "pass")
+    result = self.capacity(intervals + b"North,1,2,1\n")
+    self.assertEqual(result["status"], "fail")
+    self.assertEqual(result["failure_count"], 1)
+    self.assertEqual(result["findings"], [
+        dict(resource="North", start="1", finish="2", actual="5", limit="4",
+             unit="pallets", limit_row=2, candidate_rows=[2, 5]),
+    ])
+
+  def test_capacity_leaves_unknown_source_and_invalid_interval_unchecked(self):
+    for intervals, error in (
+        (b"Other,0,1,2\n", "No source capacity"),
+        (b"North,2,1,2\n", "finishes before"),
+        (b"North,0,1,-2\n", "non-negative"),
+    ):
+      with self.subTest(intervals=intervals):
+        with self.assertRaisesRegex(ValueError, error):
+          self.capacity(intervals)
+
   def test_existing_sum_and_precedence_csv_rules(self):
     candidate_data = base64.b64encode(b"id,start,finish\nA,0,2\nB,2,3\n").decode()
     source_data = base64.b64encode(b"previous,next\nA,B\n").decode()

@@ -1,10 +1,12 @@
 """Check task-derived table constraints against candidates and exported files."""
 
 import base64
+from collections import defaultdict
 from contextlib import contextmanager
 import csv
 from decimal import Decimal, InvalidOperation, localcontext
 import io
+from itertools import groupby
 import json
 from pathlib import PurePosixPath
 import re
@@ -157,6 +159,52 @@ def peak_power(rule: dict) -> dict[str, Decimal]:
   }
 
 
+def check_capacity(candidate, limits, rule: dict, fail) -> None:
+  """Compare overlapping demands on half-open intervals against source limits."""
+  capacity = {}
+  for line, row in limits:
+    raw = row.get(rule["limitResource"])
+    resource = str(raw).strip() if raw is not None else ""
+    if not resource or resource in capacity:
+      raise ValueError(f"Capacity source row {line} has a missing or duplicate resource")
+    capacity[resource] = (line, nonnegative(row, rule["limit"]))
+
+  events = defaultdict(list)
+  for line, row in candidate:
+    raw = row.get(rule["resource"])
+    resource = str(raw).strip() if raw is not None else ""
+    if resource not in capacity:
+      raise ValueError(f"No source capacity for resource {resource!r} on candidate row {line}")
+    start = number(row, rule["start"])
+    finish = number(row, rule["finish"])
+    demand = nonnegative(row, rule["demand"])
+    if finish < start:
+      raise ValueError(f"Candidate row {line} finishes before it starts")
+    if finish > start and demand:
+      events[resource].append((start, line, demand))
+      events[resource].append((finish, line, demand.copy_negate()))
+
+  with localcontext() as ctx:
+    ctx.prec = 320
+    for resource, changes in events.items():
+      limit_row, limit = capacity[resource]
+      active = set()
+      total = Decimal(0)
+      previous = None
+      for time, at_time in groupby(sorted(changes), key=lambda event: event[0]):
+        if previous is not None and total > limit:
+          fail(resource=resource, start=str(previous), finish=str(time),
+               actual=str(total), limit=str(limit), unit=rule["unit"],
+               limit_row=limit_row, candidate_rows=sorted(active)[:MAX_FINDINGS])
+        for _, line, delta in at_time:
+          total += delta
+          if delta > 0:
+            active.add(line)
+          else:
+            active.remove(line)
+        previous = time
+
+
 def check(payload: dict) -> dict:
   rule = payload["rule"]
   kind = rule["kind"]
@@ -199,6 +247,10 @@ def check(payload: dict) -> dict:
         fail(source=f"{source}:{line}", row=successor_line, predecessor=preceding,
              successor=following, actual_start=str(start), minimum_start=str(finish))
     checked = len(dependencies)
+  elif kind == "concurrent_capacity":
+    source, limits = table(rule["capacities"], payload["source_data"])
+    check_capacity(candidate, limits, rule, fail)
+    checked = len(candidate)
   elif kind == "sum":
     source = rule["sourceLocation"]
     expected = number(rule, "expected")

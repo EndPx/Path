@@ -91,3 +91,14 @@ The CRITIC ablation reports higher results with tool feedback than without it on
 ## Evidence to collect
 
 The current implementation checks table totals and finish-to-start precedence when Pi invokes `verify_table`. Test it first on a table or schedule with an independent expected value. Track whether each failing check leads to a repair that survives export, and whether the repair changes other rows. If traces show Pi skipping the final check, compare the current version with a pre-completion check as a separate ablation. For the site IFC checker, record detected road overlaps, repair outcomes, and the official score when scored evaluation starts.
+
+
+### Verifikasi kapasitas saat aktivitas bertumpuk
+
+Pilot Frame sudah lulus precedence dan kelengkapan ZIP pada baseline. Verifier masih menemukan masalah kapasitas dan kelayakan. Rule concurrent_capacity menghitung total pemakaian saat interval saling bertumpuk, per resource. Agent memasok tabel interval dari CSV atau XLSX kandidat, termasuk anggota ZIP, dan tabel kapasitas dari sumber proyek terpisah. Batas sumber dan penggunaan menggunakan satuan yang sama. Interval dapat berurutan pada titik akhir yang sama tanpa dihitung bertumpuk.
+
+Temuan memuat resource, rentang waktu, penggunaan aktual, batas, dan baris sumber. Jalankan check yang sama setelah repair pada file aktual. Tujuannya menguji satu constraint yang bisa diverifikasi secara independen, dengan pola generate–test–critique dari LLM-Modulo. Cakupan check terbatas pada kapasitas yang dinyatakan dalam rule. [LLM-Modulo](https://arxiv.org/html/2411.14484v1) · [PLE, analisis kegagalan](https://arxiv.org/html/2610.30537#S5.SS3)
+
+### Verifikasi file terakhir sebelum selesai
+
+Harness menyisakan waktu untuk membuka dan memeriksa kandidat aktual yang sudah tersimpan, termasuk saat Pi berhenti pada batas waktunya sendiri. Untuk kontrak ZIP, Python generator, dan IFC yang dikenali, harness menjalankan verifier yang sesuai. Jika cek menemukan masalah dan waktu cukup untuk memperbaiki serta mengecek ulang, jalankan satu repair pass lalu pakai verifier yang sama pada file terbaru. Jika hasil cek masih gagal, laporkan temuannya bersama hasil terbaik yang sudah tersimpan. [Claude Code, agentic loop](https://code.claude.com/docs/en/how-claude-code-works#the-agentic-loop) · [Anthropic Engineering](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents)

@@ -266,5 +266,31 @@ class ScriptCompletionTests(unittest.IsolatedAsyncioTestCase):
     self.assertTrue(any('"status": "passed"' in line for line in self.logs))
 
 
+  async def test_checks_saved_candidate_at_cutoff_and_skips_unusable_repair(self):
+    for stopped in (False, True):
+      with self.subTest(stopped=stopped):
+        self.executions.clear()
+        self.file_signature = None
+        self.instruction = BRIEF
+
+        async def synthetic_pi(argv, session, *, on_line, **options):
+          session.file_signature = [20, 2, 3]
+          await on_line(b'{"type":"message_end","message":{"role":"assistant","content":[{"type":"text","text":"Candidate saved."}]}}')
+          return SimpleNamespace(code=0, stderr="", stopped=stopped)
+
+        remaining = harness.STOP_BEFORE_SEC + (60 if stopped else 10)
+        with (
+            patch.object(self, "time_left", return_value=remaining),
+            patch.object(harness.taskbridge, "Relay", lambda task: SyntheticRelay()),
+            patch.object(harness.taskbridge, "run_process", synthetic_pi),
+            patch.object(harness, "configure", return_value=("fixture", "synthetic")),
+        ):
+          response = await harness.solve(self)
+
+        self.assertEqual(self.executions, [self.expected_path])
+        self.assertIn("Candidate saved.", response)
+        self.assertIn("check remains unresolved", response)
+
+
 if __name__ == "__main__":
   unittest.main()

@@ -188,6 +188,22 @@ class Run:
     self.session, self.model, self.replies = session, model, 0
     self.zip_check, self.zip_before = zip_check, zip_before
     self.turns = 0
+    self.last_usage = None
+    self.compactions = 0
+    self.awaiting_post_compaction = False
+
+  async def log_compaction_usage(self, phase: str, usage: dict | None) -> None:
+    if not usage:
+      await self.session.log(f"Compaction {self.compactions} {phase}: usage unavailable")
+      return
+    cached = usage.get("cacheRead", 0)
+    total = usage.get("input", 0) + cached + usage.get("cacheWrite", 0)
+    if total:
+      await self.session.log(
+          f"Compaction {self.compactions} {phase}: {cached}/{total} input tokens cached"
+      )
+    else:
+      await self.session.log(f"Compaction {self.compactions} {phase}: usage unavailable")
 
   async def check_zip_checkpoint(self) -> None:
     """Observe the package before the brief's checkpoint and again at the checkpoint."""
@@ -227,6 +243,11 @@ class Run:
         )
       # input_tokens counts cached prompt tokens too
       u = message.get("usage") or {}
+      if any(u.get(key, 0) for key in ("input", "cacheRead", "cacheWrite")):
+        self.last_usage = u
+        if self.awaiting_post_compaction:
+          await self.log_compaction_usage("after", u)
+          self.awaiting_post_compaction = False
       await self.session.usage(
           self.model,
           input_tokens=u.get("input", 0)
@@ -241,7 +262,18 @@ class Run:
       await self.session.log(
           f"pi: {event.get('toolName')} {json.dumps(event.get('args'))[:300]}"
       )
-    elif kind in ("auto_retry_start", "compaction_start"):
+    elif kind == "compaction_start":
+      self.compactions += 1
+      self.awaiting_post_compaction = False
+      await self.log_compaction_usage("before", self.last_usage)
+    elif kind == "compaction_end":
+      result = event.get("result")
+      if isinstance(result, dict) and not event.get("aborted"):
+        await self.log_compaction_usage("summary", result.get("usage"))
+        self.awaiting_post_compaction = True
+      else:
+        await self.session.log(f"Compaction {self.compactions} did not complete")
+    elif kind == "auto_retry_start":
       await self.session.log(f"pi: {kind} {json.dumps(event)[:300]}")
 
   async def on_line(self, line: bytes) -> None:
@@ -336,6 +368,8 @@ async def solve(session: taskbridge.Session) -> str:
         prompt += script_check.instruction()
       run = Run(session, model, zip_check, before)
       for attempt in range(2):
+        run.last_usage = None
+        run.awaiting_post_compaction = False
         done = await taskbridge.run_process(
             argv,
             session,
@@ -346,26 +380,32 @@ async def solve(session: taskbridge.Session) -> str:
             stop_before_sec=STOP_BEFORE_SEC,
             log_prefix="pi: ",
         )
-        if not run.replies:
+        if not run.replies or not (zip_check or script_check or (check and before is not None)):
           break
-        if zip_check:
-          run.zip_check = None
-          label = "ZIP"
-          findings = await zip_completion.review(
-              session, zip_check, before, f"final after {run.turns} initial turns"
-          )
-        elif script_check and not done.stopped:
-          label = "Python deliverable"
-          findings = await script_completion.review(session, script_check, before)
-        elif check is not None and before is not None and not done.stopped:
-          label = "IFC"
-          findings = await completion_check.review(session, check, before)
-        else:
+        label = "ZIP" if zip_check else "Python deliverable" if script_check else "IFC"
+        remaining = session.time_left()
+        budget = STOP_BEFORE_SEC if remaining is None else min(STOP_BEFORE_SEC, remaining - 5)
+        if budget <= 0:
+          await session.log(f"{label} completion check unavailable: insufficient task time.")
+          break
+        try:
+          async with asyncio.timeout(budget):
+            if zip_check:
+              run.zip_check = None
+              findings = await zip_completion.review(
+                  session, zip_check, before, f"final after {run.turns} initial turns"
+              )
+            elif script_check:
+              findings = await script_completion.review(session, script_check, before)
+            else:
+              findings = await completion_check.review(session, check, before)
+        except TimeoutError:
+          await session.log(f"{label} completion check unavailable: time budget exhausted.")
           break
         if not findings:
           break
         remaining = session.time_left()
-        if attempt or done.stopped or (remaining is not None and remaining < 45):
+        if attempt or done.stopped or (remaining is not None and remaining <= STOP_BEFORE_SEC + 30):
           session.final_message += f"\n\nHarness {label} check remains unresolved:\n" + findings
           break
         await session.log(f"{label} completion check requested one repair pass.")
@@ -373,7 +413,7 @@ async def solve(session: taskbridge.Session) -> str:
             session.instruction
             + "\n\nThe harness checked the current task files after your first pass."
             + "\nCorrect these findings in the existing deliverables. Reopen your"
-            + " working notes if available and rerun the required generator.\n"
+            + " working notes if available. Reopen the repaired files and run the same check again.\n"
             + findings
         )
   if not run.replies:
