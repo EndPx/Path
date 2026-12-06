@@ -69,3 +69,18 @@ The harness exposes the verbatim instruction through the task-local read tool. T
 ACE reports average gains of 10.6% on its agent evaluations using the full adaptive playbook. Lost in the Middle reports lower evidence retrieval when relevant information is positioned in the middle of long contexts. Reopening the original brief at the point of use is the Path adaptation. Compare EXP 1 and EXP 1.1 on instruction rereads and omitted binding requirements alongside token and runtime cost. [ACE](https://arxiv.org/html/2510.04618v3#S3.SS1) · [Lost in the Middle](https://aclanthology.org/2024.tacl-1.9/)
 
 `context_engineering.py` creates a bounded path catalog and a notes file in the task's scratch directory. Pi can read the catalog and update its notes through the existing file tools. The checklist and source links are agent-maintained. Synthetic checks establish that these files are accessible during the run. The PLE hypothesis is that this workflow reduces omissions at a matched model and budget. That effect still needs a scored comparison.
+
+
+### Verifikasi lokasi deliverable
+
+Pada pilot EOR, agent melaporkan sebuah ZIP di folder kerja yang berbeda dari tujuan yang diminta. Harness menampilkan satu tujuan file yang jelas dari brief sejak awal dan mengecek file aktual sebelum selesai. Jika file belum ada, kosong, atau bukan file reguler, hasil cek dapat memicu satu perbaikan selama masih ada waktu. Checklist tetap mencatat persyaratan lain, termasuk isi paket. Desain ini menempatkan metode verifikasi di samping persyaratan dan sumbernya, mengikuti prinsip matriks verifikasi NASA.
+
+Uji dengan fixture yang menaruh paket di folder yang salah, kemudian di tujuan yang benar. Pada pilot PLE, ukur kapan file tujuan pertama tersedia dan apakah evaluator berhasil mengumpulkannya. [NASA Systems Engineering Handbook, Appendix D](https://www.nasa.gov/reference/system-engineering-handbook-appendix/)
+
+### Checkpoint dan pemulihan context
+
+Pi menyimpan kandidat awal di tujuan brief dan memperbarui checkpoint di working notes dengan lokasi file, cek terakhir, persyaratan yang masih terbuka, dan langkah berikutnya. Setelah compaction, ringkasan membawa petunjuk untuk membuka ulang brief, checkpoint, dan file hasil. Catat cache hit pada panggilan utama sebelum compaction, pada panggilan ringkasan, dan pada panggilan utama pertama sesudahnya. Jika provider tidak melaporkan usage, catat sebagai tidak tersedia. [Anthropic Engineering](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents)
+
+Uji sintetis Pi + DeepSeek 1017 MaaS pada 6 Desember 2026 memakai compaction manual. Panggilan sebelum compaction mencatat 11.520 dari 11.690 input token cache hit. Ringkasan standar mencatat 0 dari 7.024. Panggilan pertama sesudah compaction mencatat 0 dari 5.306 dan panggilan berikutnya 5.120 dari 5.317. Trajectory baseline yang sudah tersimpan menyediakan total per task, sehingga angka sekitar compaction berasal dari fixture sintetis.
+
+Dalam satu probe sintetis dengan data baru, instruksi ringkasan di akhir prompt memperoleh 11.520 cache hit dari 11.790 input token dan mempertahankan nama file fixture. Ringkasan standar dalam probe itu memperoleh 0 dari 7.054. Hasil ini mendukung pengukuran biaya panggilan ringkasan dan waktu pemulihan cache pada task panjang. Perbandingan skor, kualitas ringkasan teknik, dan biaya total masih memerlukan public task. Pi tetap memakai compaction bawaannya. [DeepSeek Harness, cache prefix](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/.agents/notes/archived/bug-fix/2026-07-21-compaction-summary-prefix-cache-reuse.md)

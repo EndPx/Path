@@ -42,6 +42,7 @@ import tempfile
 from typing import Any
 
 import context_engineering
+import output_contract
 import taskbridge
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -172,6 +173,22 @@ class Run:
 
   def __init__(self, session: taskbridge.Session, model: str):
     self.session, self.model, self.replies = session, model, 0
+    self.last_usage = None
+    self.compactions = 0
+    self.awaiting_post_compaction = False
+
+  async def log_compaction_usage(self, phase: str, usage: dict | None) -> None:
+    if not usage:
+      await self.session.log(f"Compaction {self.compactions} {phase}: usage unavailable")
+      return
+    cached = usage.get("cacheRead", 0)
+    total = usage.get("input", 0) + cached + usage.get("cacheWrite", 0)
+    if total:
+      await self.session.log(
+          f"Compaction {self.compactions} {phase}: {cached}/{total} input tokens cached"
+      )
+    else:
+      await self.session.log(f"Compaction {self.compactions} {phase}: usage unavailable")
 
   async def on_event(self, event: dict[str, Any]) -> None:
     """Processes a parsed JSON event from Pi, updating final message and usage.
@@ -195,6 +212,11 @@ class Run:
         )
       # input_tokens counts cached prompt tokens too
       u = message.get("usage") or {}
+      if any(u.get(key, 0) for key in ("input", "cacheRead", "cacheWrite")):
+        self.last_usage = u
+        if self.awaiting_post_compaction:
+          await self.log_compaction_usage("after", u)
+          self.awaiting_post_compaction = False
       await self.session.usage(
           self.model,
           input_tokens=u.get("input", 0)
@@ -207,7 +229,18 @@ class Run:
       await self.session.log(
           f"pi: {event.get('toolName')} {json.dumps(event.get('args'))[:300]}"
       )
-    elif kind in ("auto_retry_start", "compaction_start"):
+    elif kind == "compaction_start":
+      self.compactions += 1
+      self.awaiting_post_compaction = False
+      await self.log_compaction_usage("before", self.last_usage)
+    elif kind == "compaction_end":
+      result = event.get("result")
+      if isinstance(result, dict) and not event.get("aborted"):
+        await self.log_compaction_usage("summary", result.get("usage"))
+        self.awaiting_post_compaction = True
+      else:
+        await self.session.log(f"Compaction {self.compactions} did not complete")
+    elif kind == "auto_retry_start":
       await self.session.log(f"pi: {kind} {json.dumps(event)[:300]}")
 
   async def on_line(self, line: bytes) -> None:
@@ -255,6 +288,12 @@ async def solve(session: taskbridge.Session) -> str:
     notes = work / "work-notes.md"
     brief = work / "task-instruction.md"
     context_note = await context_engineering.prepare(session, catalog, notes, brief)
+    output_path = output_contract.declared_output(session.instruction, session.workdir)
+    if output_path:
+      context_note += (
+          f"\nThe brief declares {output_path} as an output file. "
+          "Write a complete first version there early and keep improvements at that path.\n"
+      )
     async with taskbridge.Relay(session) as relay:
       env = relay.env()
       env.update(
@@ -293,16 +332,34 @@ async def solve(session: taskbridge.Session) -> str:
           NOTE.format(workdir=session.workdir) + "\n\n" + context_note,
       ]
       run = Run(session, model)
-      done = await taskbridge.run_process(
-          argv,
-          session,
-          env=env,
-          cwd=str(work),
-          on_line=run.on_line,
-          stdin=session.instruction.encode(),
-          stop_before_sec=STOP_BEFORE_SEC,
-          log_prefix="pi: ",
-      )
+      prompt = session.instruction
+      for attempt in range(2):
+        run.last_usage = None
+        run.awaiting_post_compaction = False
+        done = await taskbridge.run_process(
+            argv,
+            session,
+            env=env,
+            cwd=str(work),
+            on_line=run.on_line,
+            stdin=prompt.encode(),
+            stop_before_sec=STOP_BEFORE_SEC,
+            log_prefix="pi: ",
+        )
+        if not output_path or not run.replies or done.stopped:
+          break
+        issue = await output_contract.check_output(session, output_path)
+        if issue is None:
+          break
+        remaining = session.time_left()
+        if attempt or (remaining is not None and remaining <= STOP_BEFORE_SEC + 30):
+          session.final_message += "\n\nOutput path check: " + issue
+          break
+        await session.log("Output path check requested one repair pass.")
+        prompt = session.instruction + (
+            "\n\nThe harness inspected the requested destination. " + issue
+            + " Reopen your checkpoint and the saved files, then repair the destination using the task brief."
+        )
   if not run.replies:
     raise RuntimeError(
         f"pi exited with {done.code} before the model answered:"

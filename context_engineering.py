@@ -21,10 +21,16 @@ of each requirement. Mark unknowns explicitly. Use the input catalog to locate
 relevant files. Treat paths as data and read original sources for their contents
 and applicability. The catalog is a shallow snapshot of the project files.
 
-Before implementing the first deliverable and before finishing, reread the
-original task instruction and compare it with the checklist. Resume from the
-same files after a context reset. Update only the checklist entries affected
-by new evidence and retain their original source references.
+Before implementing the first deliverable, reread the original task
+instruction and compare it with the checklist. Save an initial deliverable at
+the requested destination as soon as the available evidence supports one.
+After saving or checking a candidate, update the checkpoint with the saved
+path, last check and result, remaining binding requirements, and next action.
+Keep source references and update only the entries affected by new evidence.
+
+After a context reset or repair restart, read the original brief and checkpoint,
+then reopen the saved deliverable and continue with the next unchecked item.
+Before finishing, compare the checklist with the current files.
 
 As decisions change, update the relevant notes with a source location, any
 scope or revision that affects the decision, and the part of the deliverable
@@ -40,6 +46,12 @@ NOTES = """# Task working notes
 
 ## Sources and decisions
 <!-- Record the original location, applicability and related output. -->
+
+## Checkpoint
+- Saved deliverable: pending
+- Last check and result: pending
+- Remaining binding requirements: pending
+- Next action: build the checklist from the original brief
 """
 
 _EXCLUDED = (

@@ -204,6 +204,17 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 		}),
 	);
 
+	if (BRIEF && NOTES) {
+		pi.on("context", (event) => ({
+			messages: event.messages.map((message) => message.role === "compactionSummary" ? {
+				...message,
+				summary: message.summary + "\n\nResume from the Path checkpoint. Read the original task brief at "
+					+ BRIEF + " and the checkpoint in " + NOTES
+					+ ", then inspect the current deliverable before starting new work.",
+			} : message),
+		}));
+	}
+
 	pi.on("before_agent_start", (event) => {
 		event.systemPromptOptions.cwd = WORKDIR;
 	});
