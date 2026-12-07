@@ -42,9 +42,12 @@ import sys
 import tempfile
 from typing import Any
 
-import context_engineering
 import completion_check
+import context_engineering
+import output_contract
+import script_completion
 import taskbridge
+import zip_completion
 
 HERE = pathlib.Path(__file__).resolve().parent
 # npm ci, from package-lock.json
@@ -65,6 +68,7 @@ COMPAT = {
 }
 # A model pi's catalog does not know gets these limits; tune them for yours.
 UNKNOWN_MODEL = {"input": ["text"], "contextWindow": 128000, "maxTokens": 16384}
+DEEPSEEK_FLASH_1017 = "deepseek-ai/deepseek-v4.1-flash-1017-maas"
 NOTE = (
     "You are working on an engineering task. Your tools act on the task's Linux"
     " container, whose working directory is {workdir}; it has no internet"
@@ -72,6 +76,9 @@ NOTE = (
     " deliverable exactly where and in the format the instruction asks, and"
     " check what you wrote. When you are done, reply with a short summary of"
     " what you delivered and where.\n\n"
+    "If the brief sets an early deliverable checkpoint, write a candidate at the"
+    " requested path by that checkpoint using the evidence already verified."
+    " Record unresolved views, then refine the saved deliverable in place.\n\n"
     "For tasks that require interpreting engineering drawings or scanned sheets,"
     " use read_document_view with mode=overview on the first visual read of each"
     " relevant sheet. For each unresolved fact, search the overview for multiple"
@@ -82,11 +89,19 @@ NOTE = (
     " the overview and cite the source sheet and region in your notes."
     " If the tool fails or the"
     " detail is still unreadable, use another available method and record which"
-    " values you could not verify.\n\n"
+    " values you could not verify."
+    "\n\n"
+    "For schedules with precedence and scarce shared resources, call solve_schedule"
+    " after obtaining the permitted modes, durations, and limits from the project."
+    " Use its best feasible candidate and check the exported schedule with verify_table.\n\n"
+    "When project inputs supply a worked verification example for a solver,"
+    " run verify_solver_example with the same solver before the full analysis."
+    " Repair and rerun failed example checks before relying on the solver."
+    " If unresolved, record the failure and preserve the best early deliverable.\n\n"
     "Write a runnable candidate early. Before reporting completion, reopen the"
     " actual deliverable and check its binding requirements with the available"
     " tools. For IFC, run the required generator and use verify_ifc on the"
-    " emitted file. Pass required as a list of class-name strings from the brief."
+    " emitted file. Pass required as a list of class names from the task brief."
     " If a check fails, use its diagnostics to repair the artifact once and"
     " rerun the same check. State any unresolved or unchecked requirements."
 )
@@ -169,7 +184,10 @@ def configure(
   # `pi --list-models` reads the provider here
   models.write_text(json.dumps({"providers": {name: config}}))
   if not in_catalog(name, model, env):
-    config["models"] = [{"id": model, "name": model, **UNKNOWN_MODEL}]
+    limits = {**UNKNOWN_MODEL}
+    if name == "model" and model == DEEPSEEK_FLASH_1017:
+      limits["input"] = ["text", "image"]
+    config["models"] = [{"id": model, "name": model, **limits}]
     models.write_text(json.dumps({"providers": {name: config}}))
   settings = {
       "defaultProjectTrust": "never",
@@ -189,8 +207,43 @@ def configure(
 class Run:
   """Tracks JSON stream events from a single Pi subprocess run."""
 
-  def __init__(self, session: taskbridge.Session, model: str):
+  def __init__(self, session: taskbridge.Session, model: str,
+               zip_check: zip_completion.ZipCheck | None = None, zip_before: dict | None = None):
     self.session, self.model, self.replies = session, model, 0
+    self.zip_check, self.zip_before = zip_check, zip_before
+    self.turns = 0
+    self.last_usage = None
+    self.compactions = 0
+    self.awaiting_post_compaction = False
+
+  async def log_compaction_usage(self, phase: str, usage: dict | None) -> None:
+    if not usage:
+      await self.session.log(f"Compaction {self.compactions} {phase}: usage unavailable")
+      return
+    cached = usage.get("cacheRead", 0)
+    total = usage.get("input", 0) + cached + usage.get("cacheWrite", 0)
+    if total:
+      await self.session.log(
+          f"Compaction {self.compactions} {phase}: {cached}/{total} input tokens cached"
+      )
+    else:
+      await self.session.log(f"Compaction {self.compactions} {phase}: usage unavailable")
+
+  async def check_zip_checkpoint(self) -> None:
+    """Observe the package before the brief's checkpoint and again at the checkpoint."""
+    self.turns += 1
+    check = self.zip_check
+    if check is None or check.checkpoint is None:
+      return
+    if self.turns not in {max(1, check.checkpoint // 2), check.checkpoint}:
+      return
+    stage = f"checkpoint turn {self.turns}/{check.checkpoint}"
+    try:
+      await asyncio.wait_for(
+          zip_completion.review(self.session, check, self.zip_before, stage), 12
+      )
+    except asyncio.TimeoutError:
+      await self.session.log(f"ZIP {stage}: unavailable: check timed out.")
 
   async def on_event(self, event: dict[str, Any]) -> None:
     """Processes a parsed JSON event from Pi, updating final message and usage.
@@ -214,6 +267,11 @@ class Run:
         )
       # input_tokens counts cached prompt tokens too
       u = message.get("usage") or {}
+      if any(u.get(key, 0) for key in ("input", "cacheRead", "cacheWrite")):
+        self.last_usage = u
+        if self.awaiting_post_compaction:
+          await self.log_compaction_usage("after", u)
+          self.awaiting_post_compaction = False
       await self.session.usage(
           self.model,
           input_tokens=u.get("input", 0)
@@ -222,11 +280,24 @@ class Run:
           output_tokens=u.get("output", 0),
           cache_read_tokens=u.get("cacheRead", 0),
       )
+    elif kind == "turn_end" and self.zip_check is not None:
+      await self.check_zip_checkpoint()
     elif kind == "tool_execution_start":
       await self.session.log(
           f"pi: {event.get('toolName')} {json.dumps(event.get('args'))[:300]}"
       )
-    elif kind in ("auto_retry_start", "compaction_start"):
+    elif kind == "compaction_start":
+      self.compactions += 1
+      self.awaiting_post_compaction = False
+      await self.log_compaction_usage("before", self.last_usage)
+    elif kind == "compaction_end":
+      result = event.get("result")
+      if isinstance(result, dict) and not event.get("aborted"):
+        await self.log_compaction_usage("summary", result.get("usage"))
+        self.awaiting_post_compaction = True
+      else:
+        await self.session.log(f"Compaction {self.compactions} did not complete")
+    elif kind == "auto_retry_start":
       await self.session.log(f"pi: {kind} {json.dumps(event)[:300]}")
 
   async def on_line(self, line: bytes) -> None:
@@ -274,6 +345,9 @@ async def solve(session: taskbridge.Session) -> str:
     notes = work / "work-notes.md"
     brief = work / "task-instruction.md"
     context_note = await context_engineering.prepare(session, catalog, notes, brief)
+    output_path = output_contract.declared_output(session.instruction, session.workdir)
+    if output_path:
+      context_note += f"\nSave an initial usable deliverable early at {output_path}. Continue refining it in place.\n"
     async with taskbridge.Relay(session) as relay:
       env = relay.env()
       env.update(
@@ -312,11 +386,24 @@ async def solve(session: taskbridge.Session) -> str:
           "--append-system-prompt",
           NOTE.format(workdir=session.workdir) + "\n\n" + context_note,
       ]
-      check = completion_check.for_instruction(session.instruction)
-      before = await completion_check.snapshot(session) if check else None
+      zip_check = zip_completion.for_instruction(session.instruction)
+      script_check = None if zip_check else script_completion.for_instruction(session.instruction)
+      check = None if zip_check or script_check else completion_check.for_instruction(session.instruction)
+      if zip_check:
+        before = await zip_completion.snapshot(session, zip_check)
+      elif script_check:
+        before = await script_completion.snapshot(session, script_check)
+      else:
+        before = await completion_check.snapshot(session) if check else None
       prompt = session.instruction
-      run = Run(session, model)
+      if zip_check:
+        prompt += zip_check.instruction()
+      elif script_check:
+        prompt += script_check.instruction()
+      run = Run(session, model, zip_check, before)
       for attempt in range(2):
+        run.last_usage = None
+        run.awaiting_post_compaction = False
         done = await taskbridge.run_process(
             argv,
             session,
@@ -327,21 +414,42 @@ async def solve(session: taskbridge.Session) -> str:
             stop_before_sec=STOP_BEFORE_SEC,
             log_prefix="pi: ",
         )
-        if check is None or before is None or not run.replies or done.stopped:
+        if not run.replies or not (zip_check or script_check or (check and before is not None) or output_path):
           break
-        findings = await completion_check.review(session, check, before)
+        label = "ZIP" if zip_check else "Python deliverable" if script_check else "IFC" if check and before is not None else "output path"
+        remaining = session.time_left()
+        budget = STOP_BEFORE_SEC if remaining is None else min(STOP_BEFORE_SEC, remaining - 5)
+        if budget <= 0:
+          await session.log(f"{label} completion check unavailable: insufficient task time.")
+          break
+        try:
+          async with asyncio.timeout(budget):
+            if zip_check:
+              run.zip_check = None
+              findings = await zip_completion.review(
+                  session, zip_check, before, f"final after {run.turns} initial turns"
+              )
+            elif script_check:
+              findings = await script_completion.review(session, script_check, before)
+            elif check and before is not None:
+              findings = await completion_check.review(session, check, before)
+            else:
+              findings = await output_contract.check_output(session, output_path)
+        except TimeoutError:
+          await session.log(f"{label} completion check unavailable: time budget exhausted.")
+          break
         if not findings:
           break
         remaining = session.time_left()
-        if attempt or (remaining is not None and remaining < 45):
-          session.final_message += "\n\nHarness IFC check remains unresolved:\n" + findings
+        if attempt or done.stopped or (remaining is not None and remaining <= STOP_BEFORE_SEC + 30):
+          session.final_message += f"\n\nHarness {label} check remains unresolved:\n" + findings
           break
-        await session.log("IFC completion check requested one repair pass.")
+        await session.log(f"{label} completion check requested one repair pass.")
         prompt = (
             session.instruction
             + "\n\nThe harness checked the current task files after your first pass."
             + "\nCorrect these findings in the existing deliverables. Reopen your"
-            + " working notes if available and rerun the required generator.\n"
+            + " working notes if available. Reopen the repaired files and run the same check again.\n"
             + findings
         )
   if not run.replies:

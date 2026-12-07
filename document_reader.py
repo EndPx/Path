@@ -13,6 +13,7 @@ from pypdf import PdfReader
 import pypdfium2 as pdfium
 
 MAX_EDGE = 1600
+MAX_VISUAL_BYTES = 256 * 1024
 MAX_TEXT = 12_000
 Image.MAX_IMAGE_PIXELS = 40_000_000
 
@@ -80,8 +81,27 @@ def inspect(payload: dict) -> dict:
   image.thumbnail((MAX_EDGE, MAX_EDGE), Image.Resampling.LANCZOS)
   out = io.BytesIO()
   image.save(out, "PNG")
+  mime_type = "image/png"
+  if out.tell() > MAX_VISUAL_BYTES:
+    mime_type = "image/jpeg"
+    for quality in (85, 72, 60):
+      out = io.BytesIO()
+      image.save(out, "JPEG", quality=quality, subsampling=0)
+      if out.tell() <= MAX_VISUAL_BYTES:
+        break
+  if mode == "overview" and out.tell() > MAX_VISUAL_BYTES:
+    # Keep the whole-sheet coordinates available even for a dense raster.
+    for edge in (1024, 768):
+      image.thumbnail((edge, edge), Image.Resampling.LANCZOS)
+      out = io.BytesIO()
+      image.save(out, "JPEG", quality=60, subsampling=2)
+      if out.tell() <= MAX_VISUAL_BYTES:
+        break
+  if out.tell() > MAX_VISUAL_BYTES:
+    raise ValueError("This view exceeds 256 KiB. Reread a smaller region.")
   return dict(result, box=crop, coordinates="normalized from the displayed top-left",
-              size_pixels=list(image.size), png=base64.b64encode(out.getvalue()).decode())
+              size_pixels=list(image.size), mime_type=mime_type,
+              image_b64=base64.b64encode(out.getvalue()).decode())
 
 
 if __name__ == "__main__":

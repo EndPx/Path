@@ -22,6 +22,10 @@ const link = Type.Object({
 	prerequisite: id, dependent: id,
 	relation: Type.Union([Type.Literal("requires"), Type.Literal("supersedes")]),
 });
+const outputReview = Type.Object({
+	output: context, location: context,
+	sources: Type.Array(id, { minItems: 1, maxItems: 8 }),
+});
 const parameters = Type.Object({
 	action: Type.Union([Type.Literal("inspect"), Type.Literal("record"), Type.Literal("finish")]),
 	includeFiles: Type.Optional(Type.Boolean()), node: Type.Optional(id),
@@ -29,7 +33,7 @@ const parameters = Type.Object({
 	nodes: Type.Optional(Type.Array(node, { maxItems: 20 })),
 	links: Type.Optional(Type.Array(link, { maxItems: 30 })),
 	removeLinks: Type.Optional(Type.Array(link, { maxItems: 30 })),
-	reviewedOutputs: Type.Optional(Type.Array(context, { maxItems: 20 })),
+	reviewedOutputs: Type.Optional(Type.Array(outputReview, { maxItems: 20 })),
 	reason: Type.Optional(Type.Union([Type.Literal("sufficient_evidence"), Type.Literal("no_progress"), Type.Literal("budget")])),
 });
 
@@ -40,6 +44,7 @@ export function registerDependencyMap(pi: ExtensionAPI, inventory: () => Promise
 	let nodes = new Map<string, Static<typeof node>>();
 	let links = new Map<string, Static<typeof link>>();
 	let pending = new Set<string>();
+	let reviewed = new Map<string, Static<typeof outputReview>>();
 	const revisions: { node: string; previous: string; current: string | undefined }[] = [];
 	let rounds = 0;
 	let stop: string | undefined;
@@ -51,6 +56,7 @@ export function registerDependencyMap(pi: ExtensionAPI, inventory: () => Promise
 		tiers: [...nodes.values()].map(n => ({id:n.id, path:n.path, tier:n.tier, status:n.status})),
 		links: [...links.values()],
 		pending_outputs: [...pending],
+		reviewed_outputs: [...reviewed.values()],
 	});
 
 	pi.registerTool({
@@ -61,8 +67,8 @@ export function registerDependencyMap(pi: ExtensionAPI, inventory: () => Promise
 		promptGuidelines: [
 			"Begin with dependency_map inspect(includeFiles=true). Use the project inventory for orientation and add permitted files discovered later.",
 			"Record the first round with likely foundational Tier 1 sources, dependent Tier 2 regions and Tier 3 inputs that combine branches when identifiable. A tier expresses a prerequisite for the specific decision.",
-			"For later rounds choose a consequential open question, follow the applicable file reference, check scope and revision, then return to the original region. Record evidence and links. Use removeLinks to retract a relationship that new evidence disproves. Revisit affected outputs when an interpretation changes and record reviewedOutputs after checking them.",
-			"Finish when evidence suffices, no useful progress remains, or budget is exhausted. Keep unresolved conflicts and missing evidence visible. Continue assembling the deliverable using sufficient evidence.",
+			"For later rounds choose a consequential open question, follow the applicable file reference, check scope and revision, then return to the original region. Record evidence and links. Use removeLinks to retract a relationship that new evidence disproves. Reopen affected outputs after recording a source change. For each reviewedOutputs record, provide the pending output name, its exact location in the saved deliverable, and the IDs of the source regions you used.",
+			"Use sufficient_evidence once pending output checks are closed. Record no_progress or budget if unresolved work remains. Keep unresolved conflicts and missing evidence visible. Continue assembling the deliverable using sufficient evidence.",
 		],
 		parameters,
 		executionMode: "sequential",
@@ -85,6 +91,9 @@ export function registerDependencyMap(pi: ExtensionAPI, inventory: () => Promise
 			}
 			if (args.action === "finish") {
 				if (!args.reason) throw new Error("Specify why the investigation is finished");
+				if (!stop && args.reason === "sufficient_evidence" && pending.size) {
+					throw new Error("Reopen pending outputs and record their evidence before closing with sufficient_evidence");
+				}
 				stop ??= args.reason;
 				return result(summary());
 			}
@@ -94,6 +103,7 @@ export function registerDependencyMap(pi: ExtensionAPI, inventory: () => Promise
 			const nextNodes = new Map(nodes);
 			const nextLinks = new Map(links);
 			const nextPending = new Set(pending);
+			const nextReviewed = new Map(reviewed);
 			const newRevisions = [];
 			const changedRegions = new Set<string>();
 			for (const f of args.files ?? []) nextFiles.set(f.path, f.status);
@@ -101,12 +111,19 @@ export function registerDependencyMap(pi: ExtensionAPI, inventory: () => Promise
 				if ((record.status === "needs_reference" || record.status === "conflict") && !record.question) {
 					throw new Error("Record the unresolved question on a region needing a reference or conflict resolution");
 				}
+				if (record.status === "understood" && !record.evidence?.trim()) {
+					throw new Error("Record source evidence for an understood region");
+				}
 				const old = nextNodes.get(record.id);
 				if (old?.interpretation && old.interpretation !== record.interpretation) {
 					newRevisions.push({node:record.id, previous:old.interpretation, current:record.interpretation});
 				}
-				if (old && (old.interpretation !== record.interpretation || old.scope !== record.scope ||
-						old.revision !== record.revision || old.status !== record.status)) changedRegions.add(record.id);
+				if (!old || old.interpretation !== record.interpretation || old.scope !== record.scope ||
+						old.revision !== record.revision || old.status !== record.status || old.evidence !== record.evidence ||
+						old.path !== record.path || old.location !== record.location ||
+						JSON.stringify(old.affectedOutputs ?? []) !== JSON.stringify(record.affectedOutputs ?? [])) {
+					changedRegions.add(record.id);
+				}
 				if (!nextFiles.has(record.path)) nextFiles.set(record.path, "uninspected");
 				nextNodes.set(record.id, record);
 			}
@@ -119,19 +136,39 @@ export function registerDependencyMap(pi: ExtensionAPI, inventory: () => Promise
 				if (!nextNodes.has(edge.prerequisite) || !nextNodes.has(edge.dependent)) {
 					throw new Error("Record both linked regions before connecting them");
 				}
-				nextLinks.set(JSON.stringify([edge.prerequisite, edge.dependent, edge.relation]), edge);
-			}
-			for (const out of args.reviewedOutputs ?? []) {
-				if (!pending.has(out)) throw new Error("Only mark previously pending outputs as reviewed");
-				nextPending.delete(out);
+				const key = JSON.stringify([edge.prerequisite, edge.dependent, edge.relation]);
+				if (!nextLinks.has(key)) changedRegions.add(edge.dependent);
+				nextLinks.set(key, edge);
 			}
 			// Visit each affected region once, including when references form a cycle.
+			const changedOutputs = new Set<string>();
 			for (const region of changedRegions) {
-				for (const out of nodes.get(region)?.affectedOutputs ?? []) nextPending.add(out);
-				for (const out of nextNodes.get(region)?.affectedOutputs ?? []) nextPending.add(out);
+				for (const out of nodes.get(region)?.affectedOutputs ?? []) changedOutputs.add(out);
+				for (const out of nextNodes.get(region)?.affectedOutputs ?? []) changedOutputs.add(out);
+				for (const review of reviewed.values()) {
+					if (review.sources.includes(region)) changedOutputs.add(review.output);
+				}
 				for (const edge of nextLinks.values()) {
 					if (edge.relation === "requires" && edge.prerequisite === region) changedRegions.add(edge.dependent);
 				}
+			}
+			for (const output of changedOutputs) {
+				nextPending.add(output);
+				nextReviewed.delete(output);
+			}
+			for (const review of args.reviewedOutputs ?? []) {
+				if (!nextPending.has(review.output) || changedOutputs.has(review.output)) {
+					throw new Error("Record source changes first, then reopen a pending output to review it");
+				}
+				if (!review.location.trim() || !review.sources.length ||
+					review.sources.some(source => nextNodes.get(source)?.status !== "understood")) {
+					throw new Error("Supply the saved output location and understood source regions");
+				}
+				if (!review.sources.some(source => nextNodes.get(source)?.affectedOutputs?.includes(review.output))) {
+					throw new Error("Link at least one cited source region to the reviewed output");
+				}
+				nextPending.delete(review.output);
+				nextReviewed.set(review.output, review);
 			}
 			// shortcut: cap a task-local map, split future investigations by decision if this is too small.
 			if (nextFiles.size > 600 || nextNodes.size > 100 || nextLinks.size > 200) {
@@ -152,6 +189,7 @@ export function registerDependencyMap(pi: ExtensionAPI, inventory: () => Promise
 			nodes = nextNodes;
 			links = nextLinks;
 			pending = nextPending;
+			reviewed = nextReviewed;
 			revisions.push(...newRevisions);
 			if (++rounds >= MAX_ROUNDS) stop = "budget";
 			return result(summary());

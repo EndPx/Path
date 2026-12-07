@@ -1,5 +1,6 @@
 """Check task-specified IFC types and geometry without using benchmark graders."""
 
+from importlib.util import find_spec
 import json
 import math
 import sys
@@ -15,11 +16,13 @@ def inspect(path, required):
 
   try:
     model = ifcopenshell.open(path)
-  except (OSError, RuntimeError, ValueError) as exc:
+  except (OSError, RuntimeError, ValueError, ifcopenshell.Error) as exc:
     return {"status": "failed", "reason": f"Cannot open IFC: {exc}"}
 
   logger = ifcopenshell.validate.json_logger()
-  ifcopenshell.validate.validate(model, logger, express_rules=True)
+  # IfcOpenShell's EXPRESS rule executor depends on pytest.
+  express_rules = find_spec("_pytest") is not None
+  ifcopenshell.validate.validate(model, logger, express_rules=express_rules)
   settings = ifcopenshell.geom.settings()
   classes = []
   for requirement in required:
@@ -39,6 +42,7 @@ def inspect(path, required):
   return {
       "status": "failed" if failed else "passed",
       "schema": model.schema,
+      "express_rules_checked": express_rules,
       "schema_violations": len(logger.statements),
       "examples": [
           str(item.get("message", ""))[:500] for item in logger.statements[:5]

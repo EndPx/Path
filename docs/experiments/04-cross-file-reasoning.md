@@ -80,3 +80,10 @@ Choose a human-verified cross-file symbol from `data-hall-device-takeoff` and a 
 ## Evidence to collect
 
 The sources motivate retrieval and evidence tracing. Path implements provisional tiers and updates them from readings within the current task. For the first comparison, trace one reference from the original object through the applicable source and into the affected output row. Include a single-sheet control to measure the overhead when cross-file lookup adds no information. Keep the human-verified references outside the solver. Record iteration count, unresolved conflicts, and cost. A PLE score improvement still needs a matched run.
+
+
+### Menautkan bukti ke file hasil
+
+Pada baseline Division 26, ZIP bisa dibaca dan register hanya memuat sebagian persyaratan keras. EXP 4 sekarang menandai output yang menyerap sebuah keputusan sebagai perlu diperiksa sejak rujukannya dicatat. Sebelum menutup peninjauan, agent mencatat lokasi spesifik di hasil yang sudah disimpan dan ID evidence yang mendukungnya. Perubahan bukti, lokasi sumber, scope, atau revisi membuka kembali peninjauan terkait. Tool menyimpan lokasi yang dilaporkan agent. Pemeriksaan isi tetap dilakukan saat membuka file hasil.
+
+Mulailah dari satu keputusan lintas file. Ukur apakah rujukan ditemukan, berlaku pada objek yang dimaksud, lalu muncul di clause atau register final. Penelusuran iteratif mengikuti pertanyaan yang belum terjawab. Pemeriksaan output mengadaptasi temuan AEC-Bench tentang perbedaan menemukan rujukan dan menerapkannya. [IRCoT](https://aclanthology.org/2023.acl-long.557/) · [AEC-Bench](https://arxiv.org/html/2603.29199)

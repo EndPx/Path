@@ -4,6 +4,12 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { runLocalTool } from "./local-tool.ts";
 
 const script = fileURLToPath(new URL("./document_reader.py", import.meta.url));
+type RenderedView = {
+	image_b64: string;
+	mime_type: "image/png" | "image/jpeg";
+	[key: string]: unknown;
+};
+
 const coordinate = Type.Number({ minimum: 0, maximum: 1 });
 const box = Type.Array(coordinate, { minItems: 4, maxItems: 4 });
 const region = Type.Object({
@@ -45,20 +51,20 @@ export function registerDocumentReader(pi: ExtensionAPI, read: (path: string) =>
 					{ type: "image"; data: string; mimeType: string }> = [];
 				for (const index of selected) {
 					const candidate = candidates[index - 1];
-					const { png, ...source } = await runLocalTool<{ png: string; [key: string]: unknown }>(
+					const { image_b64, mime_type, ...source } = await runLocalTool<RenderedView>(
 						script, { ...view, mode: "detail", box: candidate.box, file }, signal,
 					);
 					content.push({ type: "text", text: JSON.stringify({ ...source, index, evidence: candidate.evidence }) });
-					content.push({ type: "image", data: png, mimeType: "image/png" });
+					content.push({ type: "image", data: image_b64, mimeType: mime_type });
 				}
 				return { content, details: { candidates, selected } };
 			}
 			if (candidates || selected) throw new Error("Candidate regions belong to search_reread mode");
 			const file = (await read(args.path)).toString("base64");
-			const { png, ...source } = await runLocalTool<{png?: string; [key: string]: unknown}>(script, { ...view, file }, signal);
+			const { image_b64, mime_type, ...source } = await runLocalTool<Partial<RenderedView>>(script, { ...view, file }, signal);
 			const metadata = { type: "text" as const, text: JSON.stringify(source) };
 			return {
-				content: png ? [metadata, { type: "image" as const, data: png, mimeType: "image/png" }] : [metadata],
+				content: image_b64 && mime_type ? [metadata, { type: "image" as const, data: image_b64, mimeType: mime_type }] : [metadata],
 				details: undefined,
 			};
 		},

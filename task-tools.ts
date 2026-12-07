@@ -33,6 +33,8 @@ import { Type } from 'typebox';
 import { registerDependencyMap } from "./dependency-map.ts";
 import { registerDocumentReader } from "./document-reader.ts";
 import { registerTableVerifier } from "./table-verifier.ts";
+import { runLocalTool } from "./local-tool.ts";
+import { registerSolverVerifier } from "./solver-verifier.ts";
 
 const RELAY = process.env.TASK_RELAY_URL ?? "";
 const WORKDIR = process.env.TASK_WORKDIR ?? "/";
@@ -152,6 +154,10 @@ export function isLocalTemp(p: string, tmp: string): boolean {
 // tslint:disable-next-line:no-default-export
 export default function registerTaskTools(pi: ExtensionAPI) {
 	registerDependencyMap(pi, async () => {
+		if (CATALOG) {
+			const catalog = JSON.parse(await readFile(CATALOG, "utf8"));
+			if (catalog.status === "ok") return catalog.files;
+		}
 		const roots = [...new Set(["/filesystem", "/app", WORKDIR])].filter(
 			p => p.startsWith("/") && p !== "/" &&
 				!p.split("/").some(part => ["..", "tests", "grader", "graders", "verifier", "artifacts", "reference_answers"].includes(part.toLowerCase())),
@@ -193,6 +199,62 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 	};
 	registerDocumentReader(pi, readOp);
 	registerTableVerifier(pi, readOp);
+	registerSolverVerifier(pi, (runner, cwd, seconds) => relay("exec", {
+		command: 'cd -- ' + quote(cwd ?? WORKDIR) + ' && python3 -- ' + quote(runner),
+		timeout_sec: seconds,
+	}));
+	pi.registerTool({
+		name: "solve_schedule",
+		label: "Optimize a resource-constrained schedule",
+		description: "Solve a time-indexed minimum-cost schedule. Read the JSON schema with action schema. Solve with action solve and the path of a JSON input written in the task workspace.",
+		promptGuidelines: [
+			"When the brief requires scheduling activities that share limited resources, use solve_schedule after reading project durations, options, costs and limits. Use the same time slot and quantity units throughout.",
+			"Only include feasible operating modes supported by project evidence. Preserve the best verified candidate, apply the schedule to the deliverable, and independently verify the exported schedule and resource limits.",
+		],
+		parameters: Type.Object({
+			action: Type.Union([Type.Literal("schema"), Type.Literal("solve")]),
+			input_path: Type.Optional(Type.String({ minLength: 1, maxLength: 512 })),
+		}),
+		executionMode: "sequential",
+		async execute(_id, args, signal) {
+			const script = fileURLToPath(new URL("./schedule_solver.py", import.meta.url));
+			if (args.action === "schema") {
+				const example = await runLocalTool(script, { schema: true }, signal);
+				return { content: [{ type: "text", text: JSON.stringify(example) }], details: undefined };
+			}
+			if (!args.input_path || path.posix.extname(args.input_path).toLowerCase() !== ".json") {
+				throw new Error("Supply a JSON input_path in the task workspace");
+			}
+			const bytes = await readOp(args.input_path);
+			if (bytes.length > 256 * 1024) throw new Error("Schedule input exceeds 256 KiB");
+			const result = await runLocalTool(script, { instance: JSON.parse(bytes.toString("utf8")) }, signal);
+			return { content: [{ type: "text", text: JSON.stringify(result) }], details: undefined };
+		},
+	});
+	if (BRIEF && CATALOG && NOTES) {
+		pi.registerTool({
+			name: "path_checkpoint",
+			label: "Open or update the Path checkpoint",
+			description: "Read the original task brief, input catalog, and working notes. Use write_notes to replace the working notes with the updated checkpoint. This operates in harness scratch.",
+			parameters: Type.Object({
+				action: Type.Union([Type.Literal("read"), Type.Literal("write_notes")]),
+				doc: Type.Optional(Type.Union([Type.Literal("brief"), Type.Literal("catalog"), Type.Literal("notes")])),
+				notes: Type.Optional(Type.String({ maxLength: MAX_NOTES_BYTES })),
+			}),
+			executionMode: "sequential",
+			async execute(_id, args) {
+				if (args.action === "write_notes") {
+					if (!args.notes?.trim()) throw new Error("Supply the updated checkpoint notes");
+					await writeOp(NOTES, args.notes);
+					return { content: [{ type: "text", text: "Checkpoint saved." }], details: undefined };
+				}
+				const files = { brief: BRIEF, catalog: CATALOG, notes: NOTES };
+				const doc = args.doc ?? "notes";
+				const text = await readFile(files[doc], "utf8");
+				return { content: [{ type: "text", text }], details: undefined };
+			},
+		});
+	}
 	pi.registerTool({
 		name: "verify_ifc",
 		label: "Verify IFC deliverable",
@@ -222,7 +284,13 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 	register(
 		createReadToolDefinition(WORKDIR, {
 			operations: {
-				readFile: readOp,
+				readFile: (p) => {
+					const mime = IMAGES[path.extname(p).toLowerCase()];
+					if (mime && mime !== "image/gif") {
+						throw new Error("Use read_document_view for drawings. Start with overview and search_reread unresolved regions.");
+					}
+					return readOp(p);
+				},
 				access,
 				detectImageMimeType: async (p) => IMAGES[path.extname(p).toLowerCase()] ?? null,
 			},
@@ -251,6 +319,16 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 			},
 		}),
 	);
+
+	if (BRIEF && NOTES) {
+		pi.on("context", (event) => ({
+			messages: event.messages.map((message) => message.role === "compactionSummary" ? {
+				...message,
+				summary: message.summary + "\n\nResume from the Path checkpoint. Call path_checkpoint with action read for the brief and notes separately"
+					+ ", then inspect the current deliverable before starting new work.",
+			} : message),
+		}));
+	}
 
 	pi.on("before_agent_start", (event) => {
 		event.systemPromptOptions.cwd = WORKDIR;
