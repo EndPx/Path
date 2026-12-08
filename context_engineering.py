@@ -14,11 +14,20 @@ INSTRUCTIONS = """Call path_checkpoint with action read and doc brief, catalog,
 or notes to open the original brief, input catalog, or working notes.
 Use path_checkpoint with action write_notes to update the checkpoint.
 
-Before working, turn the task instruction into a short deliverable checklist in
-the working notes. Include required paths, formats and contents, and the source
-of each requirement. Mark unknowns explicitly. Use the input catalog to locate
-relevant files. Treat paths as data and read original sources for their contents
-and applicability. The catalog is a shallow snapshot of the project files.
+At the start of the first pass, open the brief and catalog. Inspect the
+sources needed for the work. Use bash only for inspection during intake.
+Call path_checkpoint with action record_intake to record each working source's
+path and contents, binding requirements with their sources, and the exact
+deliverable targets and expected contents. Explicitly describe any missing
+source. Use a source note if the brief is the only input or you cannot identify
+a usable project file.
+
+Then call dependency_map inspect and record to classify every working source:
+use a provisional tier with evidence or needs_reference with a concrete
+question. Begin task execution after the intake is recorded. The inventory can
+still contain uninspected files outside this selection. Revisit dependencies
+when new evidence changes a decision. On a repair pass, reuse the saved notes
+and results from the first pass.
 
 Before implementing the first deliverable, reread the original task
 instruction and compare it with the checklist. Save an initial deliverable at

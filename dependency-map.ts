@@ -13,7 +13,7 @@ const status = Type.Union([
 const file = Type.Object({ path, status });
 const node = Type.Object({
 	id, path, location: context, status,
-	tier: Type.Optional(Type.Integer({ minimum: 1, maximum: 3 })),
+	tier: Type.Optional(Type.Integer({ minimum: 1, maximum: 4 })),
 	question: Type.Optional(context), evidence: Type.Optional(context),
 	interpretation: Type.Optional(context), scope: Type.Optional(context),
 	revision: Type.Optional(context), affectedOutputs: Type.Optional(Type.Array(context, { maxItems: 12 })),
@@ -37,7 +37,9 @@ const parameters = Type.Object({
 	reason: Type.Optional(Type.Union([Type.Literal("sufficient_evidence"), Type.Literal("no_progress"), Type.Literal("budget")])),
 });
 
-export function registerDependencyMap(pi: ExtensionAPI, inventory: () => Promise<string[]>) {
+export function registerDependencyMap(
+	pi: ExtensionAPI, inventory: () => Promise<string[]>, intakeSources: () => string[] | undefined = () => undefined,
+) {
 	// A Pi subprocess handles a single task. The tool survives context compaction.
 	let files: Map<string, Static<typeof status>> | undefined;
 	let inventoryUnavailable = false;
@@ -48,9 +50,16 @@ export function registerDependencyMap(pi: ExtensionAPI, inventory: () => Promise
 	const revisions: { node: string; previous: string; current: string | undefined }[] = [];
 	let rounds = 0;
 	let stop: string | undefined;
+	const missingIntake = () => {
+		const classified = new Set([...nodes.values()]
+			.filter(n => (n.status === "needs_reference" && n.question?.trim()) ||
+				(n.tier !== undefined && n.evidence?.trim() && ["understood", "relevant"].includes(n.status)))
+			.map(n => n.path));
+		return (intakeSources() ?? []).filter(source => !classified.has(source));
+	};
 	const result = (value: object) => ({content: [{type: "text" as const, text: JSON.stringify(value)}], details: undefined});
 	const summary = () => ({
-		rounds, remaining_rounds: MAX_ROUNDS - rounds, stop,
+		rounds, remaining_rounds: MAX_ROUNDS - rounds, stop, intake_missing: missingIntake(),
 		open: [...nodes.values()].filter(n => ["needs_reference", "conflict", "inaccessible"].includes(n.status))
 			.map(n => ({id:n.id, path:n.path, question:n.question, status:n.status})),
 		tiers: [...nodes.values()].map(n => ({id:n.id, path:n.path, tier:n.tier, status:n.status})),
@@ -65,8 +74,8 @@ export function registerDependencyMap(pi: ExtensionAPI, inventory: () => Promise
 		description: "Inspect, update, or close the task-local tier map. Record a round after reading evidence. Links point from prerequisites to dependent regions and may branch or cycle.",
 		promptSnippet: "Keep a provisional tier map and follow source references for unresolved task questions",
 		promptGuidelines: [
-			"Begin with dependency_map inspect(includeFiles=true). Use the project inventory for orientation and add permitted files discovered later.",
-			"Record the first round with likely foundational Tier 1 sources, dependent Tier 2 regions and Tier 3 inputs that combine branches when identifiable. A tier expresses a prerequisite for the specific decision.",
+			"After recording the intake with path_checkpoint, call dependency_map inspect and record. For each recorded source, use a node at its exact path with a provisional tier and evidence, or needs_reference and a concrete unresolved question.",
+			"Use Tier 1 for foundational sources and higher tiers, up to Tier 4, for decisions that depend on preceding sources. Tier follows evidence and can differ from file order. Record applicable links as you find them.",
 			"For later rounds choose a consequential open question, follow the applicable file reference, check scope and revision, then return to the original region. Record evidence and links. Use removeLinks to retract a relationship that new evidence disproves. Reopen affected outputs after recording a source change. For each reviewedOutputs record, provide the pending output name, its exact location in the saved deliverable, and the IDs of the source regions you used.",
 			"Use sufficient_evidence once pending output checks are closed. Record no_progress or budget if unresolved work remains. Keep unresolved conflicts and missing evidence visible. Continue assembling the deliverable using sufficient evidence.",
 		],
@@ -90,6 +99,7 @@ export function registerDependencyMap(pi: ExtensionAPI, inventory: () => Promise
 					revisions: args.node ? revisions.filter(r => r.node === args.node) : undefined});
 			}
 			if (args.action === "finish") {
+				if (missingIntake().length) throw new Error("Classify the recorded intake sources before closing the map");
 				if (!args.reason) throw new Error("Specify why the investigation is finished");
 				if (!stop && args.reason === "sufficient_evidence" && pending.size) {
 					throw new Error("Reopen pending outputs and record their evidence before closing with sufficient_evidence");
@@ -108,7 +118,7 @@ export function registerDependencyMap(pi: ExtensionAPI, inventory: () => Promise
 			const changedRegions = new Set<string>();
 			for (const f of args.files ?? []) nextFiles.set(f.path, f.status);
 			for (const record of args.nodes ?? []) {
-				if ((record.status === "needs_reference" || record.status === "conflict") && !record.question) {
+				if ((record.status === "needs_reference" || record.status === "conflict") && !record.question?.trim()) {
 					throw new Error("Record the unresolved question on a region needing a reference or conflict resolution");
 				}
 				if (record.status === "understood" && !record.evidence?.trim()) {
@@ -182,17 +192,19 @@ export function registerDependencyMap(pi: ExtensionAPI, inventory: () => Promise
 				before.size === after.size && [...before].every(([key, val]) => canonical(val) === canonical(after.get(key)));
 			if (same(files, nextFiles) && same(nodes, nextNodes) && same(links, nextLinks) &&
 					pending.size === nextPending.size && [...pending].every(v => nextPending.has(v))) {
-				stop = "no_progress";
+				if (!missingIntake().length) stop = "no_progress";
 				return result(summary());
 			}
+			const updatingIntake = missingIntake().length > 0;
 			files = nextFiles;
 			nodes = nextNodes;
 			links = nextLinks;
 			pending = nextPending;
 			reviewed = nextReviewed;
 			revisions.push(...newRevisions);
-			if (++rounds >= MAX_ROUNDS) stop = "budget";
+			if (!updatingIntake && ++rounds >= MAX_ROUNDS) stop = "budget";
 			return result(summary());
 		},
 	});
+	return { started: () => files !== undefined, missingIntake };
 }

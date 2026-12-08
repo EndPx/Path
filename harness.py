@@ -404,6 +404,7 @@ async def solve(session: taskbridge.Session) -> str:
       for attempt in range(2):
         run.last_usage = None
         run.awaiting_post_compaction = False
+        env["PATH_INTAKE_REQUIRED"] = "1" if attempt == 0 else "0"
         done = await taskbridge.run_process(
             argv,
             session,

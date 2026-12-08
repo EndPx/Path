@@ -153,7 +153,9 @@ export function isLocalTemp(p: string, tmp: string): boolean {
  */
 // tslint:disable-next-line:no-default-export
 export default function registerTaskTools(pi: ExtensionAPI) {
-	registerDependencyMap(pi, async () => {
+	let intake: string[] | undefined;
+	const initialPass = process.env.PATH_INTAKE_REQUIRED !== "0";
+	const map = registerDependencyMap(pi, async () => {
 		if (CATALOG) {
 			const catalog = JSON.parse(await readFile(CATALOG, "utf8"));
 			if (catalog.status === "ok") return catalog.files;
@@ -175,7 +177,7 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 			throw new Error("Initial scan exceeds the catalog limit");
 		}
 		return paths;
-	});
+	}, () => intake);
 	// pi saves a long command's output to a local temp file and points the model at it; reads of that file stay local.
 	const isLocal = (p: string) => isLocalTemp(p, tmpdir());
 
@@ -206,9 +208,9 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 	pi.registerTool({
 		name: "solve_schedule",
 		label: "Optimize a resource-constrained schedule",
-		description: "Solve a time-indexed minimum-cost schedule. Read the JSON schema with action schema. Solve with action solve and the path of a JSON input written in the task workspace.",
+		description: "Solve a minimum-cost multi-mode schedule with shared resource capacities and resource holding intervals. Read the JSON schema with action schema. Solve with action solve and the path of a JSON input written in the task workspace.",
 		promptGuidelines: [
-			"When the brief requires scheduling activities that share limited resources, use solve_schedule after reading project durations, options, costs and limits. Use the same time slot and quantity units throughout.",
+			"When activities share limited resources, inspect the solve_schedule schema first. Build one instance for the complete project with issued durations, predecessor lags, permitted modes, and consistent integer resource quantities. Use reservations for stock or workspace held after an activity finishes.",
 			"Only include feasible operating modes supported by project evidence. Preserve the best verified candidate, apply the schedule to the deliverable, and independently verify the exported schedule and resource limits.",
 		],
 		parameters: Type.Object({
@@ -235,14 +237,50 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 		pi.registerTool({
 			name: "path_checkpoint",
 			label: "Open or update the Path checkpoint",
-			description: "Read the original task brief, input catalog, and working notes. Use write_notes to replace the working notes with the updated checkpoint. This operates in harness scratch.",
+			description: "Read the brief, catalog, or notes. Use record_intake to save source contents, binding requirements, and deliverable targets at startup. Use write_notes to update the working notes later.",
 			parameters: Type.Object({
-				action: Type.Union([Type.Literal("read"), Type.Literal("write_notes")]),
+				action: Type.Union([Type.Literal("read"), Type.Literal("record_intake"), Type.Literal("write_notes")]),
+				sources: Type.Optional(Type.Array(Type.Object({
+					path: Type.String({ minLength: 1, maxLength: 1024 }),
+					contents: Type.String({ minLength: 1, maxLength: 500 }),
+				}), { maxItems: 100 })),
+				source_note: Type.Optional(Type.String({ minLength: 1, maxLength: 500 })),
+				requirements: Type.Optional(Type.Array(Type.Object({
+					requirement: Type.String({ minLength: 1, maxLength: 500 }),
+					source: Type.String({ minLength: 1, maxLength: 500 }),
+				}), { minItems: 1, maxItems: 100 })),
+				outputs: Type.Optional(Type.Array(Type.Object({
+					target: Type.String({ minLength: 1, maxLength: 1024 }),
+					expectation: Type.String({ minLength: 1, maxLength: 500 }),
+				}), { minItems: 1, maxItems: 50 })),
 				doc: Type.Optional(Type.Union([Type.Literal("brief"), Type.Literal("catalog"), Type.Literal("notes")])),
 				notes: Type.Optional(Type.String({ maxLength: MAX_NOTES_BYTES })),
 			}),
 			executionMode: "sequential",
 			async execute(_id, args) {
+				if (args.action === "record_intake") {
+					const sources = args.sources ?? [];
+					const { requirements, outputs } = args;
+					if ((!sources.length && !args.source_note?.trim()) ||
+						sources.some(source => !source.path.trim() || !source.contents.trim()) ||
+						!requirements?.length || requirements.some(row => !row.requirement.trim() || !row.source.trim()) ||
+						!outputs?.length || outputs.some(row => !row.target.trim() || !row.expectation.trim())) {
+						throw new Error("Supply source contents or a source note, sourced requirements, and expected outputs.");
+					}
+					const list = [
+						"# Task working notes",
+						"## Project inputs",
+						...sources.map(row => `- ${row.path}: ${row.contents}`),
+						...(args.source_note ? [`- ${args.source_note}`] : []),
+						"## Requirement checklist",
+						...requirements.map(row => `- [ ] ${row.requirement} (source: ${row.source})`),
+						"## Deliverables",
+						...outputs.map(row => `- [ ] ${row.target}: ${row.expectation}`),
+					];
+					await writeOp(NOTES, list.join("\n") + "\n");
+					intake = [...new Set(sources.map(row => row.path))];
+					return { content: [{ type: "text", text: "Intake saved. Inspect the dependency map and classify the listed sources before producing deliverables." }], details: undefined };
+				}
 				if (args.action === "write_notes") {
 					if (!args.notes?.trim()) throw new Error("Supply the updated checkpoint notes");
 					await writeOp(NOTES, args.notes);
@@ -319,6 +357,34 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 			},
 		}),
 	);
+
+	if (initialPass && BRIEF && CATALOG && NOTES) {
+		const pending = () => {
+			if (!intake) return "Record the working sources, requirements, and outputs with path_checkpoint action record_intake.";
+			if (!map.started()) return "Open dependency_map and classify the intake sources before producing deliverables.";
+			const missing = map.missingIntake();
+			if (missing.length) {
+				return "Assign an evidenced tier or needs_reference question to these dependency_map sources: "
+					+ missing.slice(0, 5).join(", ") + (missing.length > 5 ? ` (+${missing.length - 5} more)` : "");
+			}
+		};
+		const productionTools = new Set(["write", "edit", "solve_schedule", "verify_table", "verify_ifc", "verify_solver_example"]);
+		pi.on("tool_call", (event) => {
+			if (event.toolName === "dependency_map" && event.input.action !== "inspect" && !intake) {
+				return { block: true, reason: pending() };
+			}
+			if (event.toolName === "solve_schedule" && event.input.action === "schema") return;
+			const reason = productionTools.has(event.toolName) && pending();
+			if (reason) return { block: true, reason };
+		});
+		let requestedIntake = false;
+		pi.on("agent_before_settle", (event) => {
+			const reason = pending();
+			if (!reason || requestedIntake || event.outcome !== "completed") return;
+			requestedIntake = true;
+			return { entries: [{ type: "custom_message", customType: "path-intake", content: reason, display: false }], continue: true };
+		});
+	}
 
 	if (BRIEF && NOTES) {
 		pi.on("context", (event) => ({

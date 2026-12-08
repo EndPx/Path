@@ -60,6 +60,8 @@ Possible statuses include uninspected, relevant, needs a reference, sufficiently
 
 ### Implemented capability
 
+The combined branch records the EXP 1 intake first. It lists source contents, binding requirements and deliverable targets in the working notes. EXP 4 then records a provisional Tier 1–4 with evidence or a needs_reference question for each listed working source. Other inputs remain in the catalog and can be inspected later. During intake, file and drawing readers remain available. Shell work is instructed to stay at inspection, while direct write, solver execution and verification tools wait until intake is recorded. The same Pi session continues into task execution.
+
 The branch implements `dependency_map` as task-local state in the Pi process. A shallow inventory starts with uninspected project files. Pi records file and region status, provisional tiers, evidence, and prerequisite links after each reading round. Revisions mark directly and transitively affected outputs for review, including when links form cycles. The workflow stops on sufficient evidence, no progress, or the configured eight-round cap. The tool exposes unresolved items and pending output reviews. Pi can still access project documents and assemble the final deliverable.
 
 ### Comparison plan
