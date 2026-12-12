@@ -70,6 +70,12 @@ ACE reports average gains of 10.6% on its agent evaluations using the full adapt
 
 `context_engineering.py` creates a bounded path catalog and a notes file in the task's scratch directory. Pi can read the catalog and update its notes through the existing file tools. The checklist and source links are agent-maintained. Synthetic checks establish that these files are accessible during the run. The PLE hypothesis is that this workflow reduces omissions at a matched model and budget. That effect still needs a scored comparison.
 
+### Per-requirement checkpoint
+
+`path_checkpoint record_intake` assigns IDs such as `R1` and `R2`. Read the checklist with `action=read, doc=requirements`, optionally with one `requirement_id`. Use `update_requirement` with that ID to update its source, wording, status, output location or evidence. When the requirement, source or target changes, its status defaults to `pending` and old evidence is cleared. An explicit `verified` update needs the saved deliverable location and evidence of the check. Free-form notes can be edited separately.
+
+The harness stores the checklist and intake source list in private scratch for the current task. After a reset, Pi reloads the same row IDs and checklist. A synthetic test checks that updating one row preserves the others and that resuming after an EoCC reset keeps both the checklist and the intake gate. [ACE, structured context updates](https://github.com/ace-agent/ace/blob/82709de050e1db6e6ef2f07bcb0393560b94992a/ace/core/curator.py)
+
 
 ### Verifikasi lokasi deliverable
 
@@ -83,4 +89,4 @@ Pi menyimpan kandidat awal di tujuan brief dan memperbarui checkpoint di working
 
 Uji sintetis Pi + DeepSeek 1017 MaaS pada 6 Desember 2026 memakai compaction manual. Panggilan sebelum compaction mencatat 11.520 dari 11.690 input token cache hit. Ringkasan standar mencatat 0 dari 7.024. Panggilan pertama sesudah compaction mencatat 0 dari 5.306 dan panggilan berikutnya 5.120 dari 5.317. Trajectory baseline yang sudah tersimpan menyediakan total per task, sehingga angka sekitar compaction berasal dari fixture sintetis.
 
-Dalam satu probe sintetis dengan data baru, instruksi ringkasan di akhir prompt memperoleh 11.520 cache hit dari 11.790 input token dan mempertahankan nama file fixture. Ringkasan standar dalam probe itu memperoleh 0 dari 7.054. Hasil ini mendukung pengukuran biaya panggilan ringkasan dan waktu pemulihan cache pada task panjang. Perbandingan skor, kualitas ringkasan teknik, dan biaya total masih memerlukan public task. Pi tetap memakai compaction bawaannya. [DeepSeek Harness, cache prefix](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/.agents/notes/archived/bug-fix/2026-07-21-compaction-summary-prefix-cache-reuse.md)
+Dalam satu probe sintetis dengan data baru, instruksi ringkasan di akhir prompt memperoleh 11.520 cache hit dari 11.790 input token dan mempertahankan nama file fixture. Ringkasan standar dalam probe itu memperoleh 0 dari 7.054. Hasil ini mendukung pengukuran biaya panggilan ringkasan dan waktu pemulihan cache pada task panjang. Perbandingan skor, kualitas ringkasan teknik, dan biaya total masih memerlukan public task. Varian gabungan memakai compaction bawaan secara default. Pengujian EoCC terpisah diaktifkan dengan `PATH_EOCC_128K="1"` untuk rute OpenAI-compatible GLM 5.2. [DeepSeek Harness, cache prefix](https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/.agents/notes/archived/bug-fix/2026-07-21-compaction-summary-prefix-cache-reuse.md)

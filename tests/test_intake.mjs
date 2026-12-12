@@ -35,6 +35,7 @@ function extension() {
 
 const requirement = [{ requirement: "Use issued durations", source: "brief" }];
 const outputs = [{ target: "output/schedule.csv", expectation: "One row per activity" }];
+const data = result => JSON.parse(result.content[0].text);
 
 try {
 	await test("startup gates execution until EXP 1 records inputs and EXP 4 classifies them", async () => {
@@ -56,7 +57,8 @@ try {
 		});
 		const notes = await readFile(process.env.PATH_WORK_NOTES, "utf8");
 		assert.match(notes, /schedule\.xlsx: Durations/);
-		assert.match(notes, /Use issued durations \(source: brief\)/);
+		const checklist = data(await agent.call("path_checkpoint", { action: "read", doc: "requirements" }));
+		assert.deepEqual(checklist.requirements, [{ ...requirement[0], id: "R1", status: "pending" }]);
 		assert.match(notes, /output\/schedule\.csv/);
 
 		assert.match(agent.gate("solve_schedule", { action: "solve" }).reason, /dependency_map/);
@@ -102,8 +104,92 @@ try {
 		assert.equal(agent.gate("write"), undefined);
 		assert.equal(agent.settle(), undefined);
 	});
+
+	await test("one requirement update preserves the other rows and the intake across registration", async () => {
+		process.env.PATH_INTAKE_REQUIRED = "1";
+		process.env.PATH_REQUIREMENTS_STATE = path.join(dir, "requirements.json");
+		const agent = extension();
+		const intake = {
+			action: "record_intake",
+			sources: [{ path: "/app/schedule.xlsx", contents: "Issued schedule" }],
+			requirements: [...requirement, { requirement: "Stay under the crane limit", source: "capacity p. 2" }],
+			outputs,
+		};
+		await agent.call("path_checkpoint", intake);
+		const readRows = async agent => data(await agent.call("path_checkpoint", { action: "read", doc: "requirements" })).requirements;
+		const original = await readRows(agent);
+		assert.deepEqual(original.map(row => row.id), ["R1", "R2"]);
+		await assert.rejects(agent.call("path_checkpoint", { action: "update_requirement", requirement_id: "R1", status: "verified" }), /evidence/);
+		await assert.rejects(agent.call("path_checkpoint", { action: "update_requirement", requirement_id: "R9", status: "blocked" }), /Unknown requirement/);
+		await agent.call("path_checkpoint", {
+			action: "update_requirement", requirement_id: "R1", status: "verified",
+			deliverable: "output/schedule.csv#A2", evidence: "Reopened the saved row and checked the issued duration",
+		});
+		await agent.call("path_checkpoint", { action: "write_notes", notes: "Next: check crane allocation." });
+		const resumed = extension();
+		const rows = await readRows(resumed);
+		assert.equal(rows[0].status, "verified");
+		assert.deepEqual(rows[1], original[1]);
+		assert.match(resumed.gate("write").reason, /dependency_map/);
+		assert.doesNotMatch(resumed.gate("write").reason, /record_intake/);
+		await assert.rejects(resumed.call("path_checkpoint", intake), /update_requirement/);
+		await resumed.call("path_checkpoint", { action: "update_requirement", requirement_id: "R1", source: "issued addendum p. 3" });
+		assert.equal((await readRows(resumed))[0].status, "pending");
+		assert.equal((await readRows(resumed))[0].evidence, undefined);
+		assert.deepEqual((await readRows(resumed))[1], original[1]);
+	});
+
+	await test("a fresh extension restores the intake gate, graph revisions, and pending reviews", async () => {
+		await rm(process.env.PATH_REQUIREMENTS_STATE, { force: true });
+		process.env.PATH_DEPENDENCY_STATE = path.join(dir, "dependency.json");
+		await writeFile(process.env.PATH_INPUT_CATALOG, JSON.stringify({
+			status: "ok", files: ["/app/schedule.xlsx", "/app/capacity.pdf"],
+		}));
+		const first = extension();
+		await first.call("path_checkpoint", {
+			action: "record_intake", requirements: requirement, outputs,
+			sources: [{ path: "/app/schedule.xlsx", contents: "Issued activities" },
+				{ path: "/app/capacity.pdf", contents: "Capacity limits" }],
+		});
+		const schedule = {
+			id: "schedule", path: "/app/schedule.xlsx", location: "Activities", status: "understood",
+			tier: 2, evidence: "Issued Activities table", affectedOutputs: ["output/schedule.csv"],
+		};
+		await first.call("dependency_map", { action: "record", nodes: [schedule] });
+		const second = extension();
+		assert.match(second.gate("write").reason, /capacity\.pdf/);
+		assert.doesNotMatch(second.gate("write").reason, /schedule\.xlsx/);
+		const cap = {
+			id: "capacity", path: "/app/capacity.pdf", location: "p. 2", status: "understood",
+			tier: 1, evidence: "Capacity table", interpretation: "Two cranes", revision: "A",
+		};
+		await second.call("dependency_map", { action: "record", nodes: [cap],
+			links: [{ prerequisite: "capacity", dependent: "schedule", relation: "requires" }],
+		});
+		await second.call("dependency_map", { action: "record", reviewedOutputs: [{
+			output: "output/schedule.csv", location: "saved file A2", sources: ["schedule", "capacity"],
+		}] });
+		await second.call("dependency_map", {
+			action: "record", nodes: [{ ...cap, interpretation: "One crane", revision: "B" }],
+		});
+		const inspect = async agent => data(await agent.call("dependency_map", {
+			action: "inspect", includeFiles: true, node: "capacity",
+		}));
+		const third = extension();
+		const restored = await inspect(third);
+		assert.deepEqual(restored, await inspect(second));
+		assert.deepEqual(restored.pending_outputs, ["output/schedule.csv"]);
+		assert.deepEqual(restored.reviewed_outputs, []);
+		assert.equal(restored.node.revision, "B");
+		assert.deepEqual(restored.revisions, [{ node: "capacity", previous: "Two cranes", current: "One crane" }]);
+		assert.equal(restored.rounds, 2);
+		assert.equal(third.gate("write"), undefined);
+		await assert.rejects(third.call("dependency_map", { action: "finish", reason: "sufficient_evidence" }), /pending outputs/);
+		await third.call("dependency_map", { action: "finish", reason: "budget" });
+		assert.equal((await inspect(extension())).stop, "budget");
+	});
 } finally {
-	await Promise.all(["brief.md", "catalog.json", "work-notes.md"]
+	await Promise.all(["brief.md", "catalog.json", "work-notes.md", "requirements.json", "dependency.json"]
 		.map(name => rm(path.join(dir, name), { force: true })));
 	await rmdir(dir);
 }

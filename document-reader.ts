@@ -27,6 +27,7 @@ export function registerDocumentReader(pi: ExtensionAPI, read: (path: string) =>
 			"For digital PDF prose and tables, start with text. Retain the value, row, header, unit, and source page. Use a crop when associations or footnotes are unclear.",
 			"For drawings or scans, start with the overview. Use detail crops for small symbols or leader lines. Match objects by their original sheet positions across overlapping crops.",
 			"For an unresolved fact, use search_reread with at least two plausible regions and select the best one or two by index. Each candidate records why its region may contain the evidence.",
+			"Integrate the selected observations with the overview. Match annotations to the correct object and record its sheet, region, and applicable revision. Keep unreadable or conflicting evidence open.",
 		],
 		parameters: Type.Object({
 			path: Type.String({ description: "Path to a task PDF, PNG, JPEG, or WebP" }),

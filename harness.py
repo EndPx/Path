@@ -40,6 +40,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from typing import Any
 
 import completion_check
@@ -69,6 +70,9 @@ COMPAT = {
 # A model pi's catalog does not know gets these limits; tune them for yours.
 UNKNOWN_MODEL = {"input": ["text"], "contextWindow": 128000, "maxTokens": 16384}
 DEEPSEEK_FLASH_1017 = "deepseek-ai/deepseek-v4.1-flash-1017-maas"
+GLM_52 = "zai-org/glm-5.2-maas"
+EOCC_PROFILE = {"window": 128_000, "trigger": 96_000, "maxOutput": 64_000}
+EOCC_MIN_RESUME_SEC = 120
 NOTE = (
     "You are working on an engineering task. Your tools act on the task's Linux"
     " container, whose working directory is {workdir}; it has no internet"
@@ -85,8 +89,8 @@ NOTE = (
     " plausible regions and record their locations and why they might contain"
     " the evidence. Use mode=search_reread with those candidate boxes and select"
     " up to two for detailed rereading before relying on the unresolved fact."
-    " Combine the reread observations with"
-    " the overview and cite the source sheet and region in your notes."
+    " Integrate the reread observations with the overview. Match the callout"
+    " to its object and cite the sheet, region, and applicable revision."
     " If the tool fails or the"
     " detail is still unreadable, use another available method and record which"
     " values you could not verify."
@@ -102,8 +106,9 @@ NOTE = (
     " actual deliverable and check its binding requirements with the available"
     " tools. For IFC, run the required generator and use verify_ifc on the"
     " emitted file. Pass required as a list of class names from the task brief."
-    " If a check fails, use its diagnostics to repair the artifact once and"
-    " rerun the same check. State any unresolved or unchecked requirements."
+    " For each material failure, record the saved candidate, source requirement,"
+    " expected result, and observed result. Repair once using those findings and"
+    " rerun the same check on the new file. State unresolved or unchecked requirements."
 )
 
 
@@ -180,10 +185,21 @@ def configure(
   """
   model = os.environ["MODEL_NAME"]
   name, config = provider()
+  eocc = "PATH_EOCC_PROFILE" in env
   models = agent_dir / "models.json"
   # `pi --list-models` reads the provider here
   models.write_text(json.dumps({"providers": {name: config}}))
-  if not in_catalog(name, model, env):
+  if eocc:
+    if name != "model" or model != GLM_52:
+      raise RuntimeError("PATH_EOCC_128K requires GLM 5.2 via the OpenAI-compatible route")
+    config["models"] = [{
+        "id": model, "name": model, "input": ["text"], "reasoning": True,
+        "thinkingLevelMap": {"max": "max"},
+        "contextWindow": EOCC_PROFILE["window"], "maxTokens": EOCC_PROFILE["maxOutput"],
+        "compat": {"supportsDeveloperRole": False, "supportsReasoningEffort": True, "maxTokensField": "max_tokens"},
+    }]
+    models.write_text(json.dumps({"providers": {name: config}}))
+  elif not in_catalog(name, model, env):
     limits = {**UNKNOWN_MODEL}
     if name == "model" and model == DEEPSEEK_FLASH_1017:
       limits["input"] = ["text", "image"]
@@ -195,6 +211,8 @@ def configure(
       "cacheWarming": "off",
       "retry": {"maxRetries": 6, "maxAgentDelayMs": 60000},
   }
+  if eocc:
+    settings["compaction"] = {"enabled": False}
   (agent_dir / "settings.json").write_text(json.dumps(settings))
   servers = {
       s["name"]: {"url": relay.mcp_url(s["name"]), "timeout": 300}
@@ -215,6 +233,9 @@ class Run:
     self.last_usage = None
     self.compactions = 0
     self.awaiting_post_compaction = False
+    self.eocc_active = False
+    self.eocc_boundary: dict[str, Any] | None = None
+    self.eocc_request: dict[str, Any] | None = None
 
   async def log_compaction_usage(self, phase: str, usage: dict | None) -> None:
     if not usage:
@@ -252,7 +273,38 @@ class Run:
       event: Decoded JSON event dictionary from Pi's stdout stream.
     """
     kind, message = event.get("type"), event.get("message") or {}
+    if kind == "eocc_start":
+      self.eocc_active = True
+      self.compactions += 1
+      await self.session.log(f"pi: EoCC start estimated_input={event['estimated_input']}")
+      await self.log_compaction_usage("before", self.last_usage)
+      return
+    if kind == "eocc_boundary":
+      self.eocc_boundary = event
+      await self.session.log(
+          f"pi: EoCC status={event['status']} provider_stop={event.get('provider_stop', 'none')}"
+      )
+      return
+    if kind == "eocc_request":
+      self.eocc_request = event
+      return
     if kind == "message_end" and message.get("role") == "assistant":
+      u = message.get("usage") or {}
+      input_tokens = u.get("input", 0) + u.get("cacheRead", 0) + u.get("cacheWrite", 0)
+      await self.session.usage(
+          self.model, input_tokens=input_tokens, output_tokens=u.get("output", 0),
+          cache_read_tokens=u.get("cacheRead", 0),
+      )
+      if self.eocc_request:
+        await self.session.log(
+            f"pi: EoCC request phase={self.eocc_request['phase']} input={input_tokens}"
+            f" estimated_input={self.eocc_request['estimated_input']} max_output={self.eocc_request['max_output']}"
+            f" output={u.get('output', 0)} cached_input={u.get('cacheRead', 0)}"
+        )
+        self.eocc_request = None
+      if self.eocc_active or self.eocc_boundary:
+        await self.log_compaction_usage("summary", u)
+        return
       self.replies += 1
       text = "\n".join(
           b.get("text", "")
@@ -266,21 +318,12 @@ class Run:
             f"pi: model error: {message.get('errorMessage')}"
         )
       # input_tokens counts cached prompt tokens too
-      u = message.get("usage") or {}
       if any(u.get(key, 0) for key in ("input", "cacheRead", "cacheWrite")):
         self.last_usage = u
         if self.awaiting_post_compaction:
           await self.log_compaction_usage("after", u)
           self.awaiting_post_compaction = False
-      await self.session.usage(
-          self.model,
-          input_tokens=u.get("input", 0)
-          + u.get("cacheRead", 0)
-          + u.get("cacheWrite", 0),
-          output_tokens=u.get("output", 0),
-          cache_read_tokens=u.get("cacheRead", 0),
-      )
-    elif kind == "turn_end" and self.zip_check is not None:
+    elif kind == "turn_end" and self.zip_check is not None and not self.eocc_active:
       await self.check_zip_checkpoint()
     elif kind == "tool_execution_start":
       await self.session.log(
@@ -361,7 +404,14 @@ async def solve(session: taskbridge.Session) -> str:
           PATH_INPUT_CATALOG=str(catalog),
           PATH_WORK_NOTES=str(notes),
           PATH_TASK_INSTRUCTION=str(brief),
+          PATH_REQUIREMENTS_STATE=str(work / "requirements.json"),
+          PATH_DEPENDENCY_STATE=str(work / "dependency-map.json"),
       )
+      eocc = os.environ.get("PATH_EOCC_128K") == "1"
+      if eocc:
+        env["PATH_EOCC_PROFILE"] = json.dumps(EOCC_PROFILE)
+      else:
+        env.pop("PATH_EOCC_PROFILE", None)
       name, model = await asyncio.to_thread(
           configure, agent_dir, relay, session, env
       )
@@ -386,6 +436,8 @@ async def solve(session: taskbridge.Session) -> str:
           "--append-system-prompt",
           NOTE.format(workdir=session.workdir) + "\n\n" + context_note,
       ]
+      if eocc:
+        argv.extend(["-e", str(HERE / "eocc.ts")])
       zip_check = zip_completion.for_instruction(session.instruction)
       script_check = None if zip_check else script_completion.for_instruction(session.instruction)
       check = None if zip_check or script_check else completion_check.for_instruction(session.instruction)
@@ -405,16 +457,39 @@ async def solve(session: taskbridge.Session) -> str:
         run.last_usage = None
         run.awaiting_post_compaction = False
         env["PATH_INTAKE_REQUIRED"] = "1" if attempt == 0 else "0"
-        done = await taskbridge.run_process(
-            argv,
-            session,
-            env=env,
-            cwd=str(work),
-            on_line=run.on_line,
-            stdin=prompt.encode(),
-            stop_before_sec=STOP_BEFORE_SEC,
-            log_prefix="pi: ",
-        )
+        conversation = prompt
+        while True:
+          run.eocc_active = False
+          run.eocc_boundary = None
+          run.eocc_request = None
+          if eocc:
+            remaining = session.time_left()
+            env["PATH_EOCC_CUTOFF_MS"] = "" if remaining is None else str(
+                int((time.time() + remaining - EOCC_MIN_RESUME_SEC) * 1000)
+            )
+          done = await taskbridge.run_process(
+              argv, session, env=env, cwd=str(work), on_line=run.on_line,
+              stdin=conversation.encode(), stop_before_sec=STOP_BEFORE_SEC, log_prefix="pi: ",
+          )
+          if not run.eocc_active and not run.eocc_boundary:
+            break
+          boundary = run.eocc_boundary or {"status": "handoff_interrupted"}
+          handoff = boundary.get("handoff")
+          remaining = session.time_left()
+          if done.stopped or not handoff or (remaining is not None and remaining <= EOCC_MIN_RESUME_SEC):
+            status = "handoff_timeout" if done.stopped or handoff else boundary["status"]
+            await session.log(f"pi: EoCC ended without restart ({status})")
+            session.final_message = (
+                session.final_message + "\n\nEoCC ended before task completion was confirmed."
+            ).strip()
+            break
+          await session.log("pi: EoCC resuming in a fresh Pi conversation")
+          run.awaiting_post_compaction = True
+          conversation = (
+              prompt + "\n\nReopen the requirement rows and inspect the saved dependency map before working. "
+              "Use this handoff as a guide and confirm it against the brief and files.\n"
+              + json.dumps(handoff, ensure_ascii=False)
+          )
         if not run.replies or not (zip_check or script_check or (check and before is not None) or output_path):
           break
         label = "ZIP" if zip_check else "Python deliverable" if script_check else "IFC" if check and before is not None else "output path"

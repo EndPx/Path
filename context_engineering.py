@@ -10,9 +10,10 @@ import taskbridge
 MAX_FILES = 300
 MAX_CATALOG_BYTES = 16_384
 
-INSTRUCTIONS = """Call path_checkpoint with action read and doc brief, catalog,
-or notes to open the original brief, input catalog, or working notes.
-Use path_checkpoint with action write_notes to update the checkpoint.
+INSTRUCTIONS = """Call path_checkpoint with action read to open the original brief,
+catalog, requirement rows, or free-form notes. Use update_requirement with a row
+ID to revise one requirement or record its status and evidence. Use write_notes
+for free-form progress and next actions.
 
 At the start of the first pass, open the brief and catalog. Inspect the
 sources needed for the work. Use bash only for inspection during intake.
@@ -36,8 +37,9 @@ After saving or checking a candidate, update the checkpoint with the saved
 path, last check and result, remaining binding requirements, and next action.
 Keep source references and update only the entries affected by new evidence.
 
-After a context reset or repair restart, read the original brief and checkpoint,
-then reopen the saved deliverable and continue with the next unchecked item.
+After a context reset or repair restart, read the original brief, requirement rows
+and notes. Inspect the existing dependency map, then reopen the saved deliverable
+and continue with the next unchecked item.
 Before finishing, compare the checklist with the current files.
 
 As decisions change, update the relevant notes with a source location, any

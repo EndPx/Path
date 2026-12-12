@@ -31,6 +31,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Type } from 'typebox';
 import { registerDependencyMap } from "./dependency-map.ts";
+import { loadTaskState, saveTaskState } from "./task-state.ts";
 import { registerDocumentReader } from "./document-reader.ts";
 import { registerTableVerifier } from "./table-verifier.ts";
 import { runLocalTool } from "./local-tool.ts";
@@ -43,6 +44,18 @@ const NOTES = process.env.PATH_WORK_NOTES;
 const BRIEF = process.env.PATH_TASK_INSTRUCTION;
 const IFC_CHECK = fileURLToPath(new URL("./verify_ifc.py", import.meta.url));
 const MAX_NOTES_BYTES = 48_000;
+const requirementStatus = Type.Union([
+	Type.Literal("pending"), Type.Literal("written"), Type.Literal("verified"), Type.Literal("blocked"),
+]);
+type Requirement = {
+	id: string;
+	requirement: string;
+	source: string;
+	status: import("typebox").Static<typeof requirementStatus>;
+	deliverable?: string;
+	evidence?: string;
+};
+type Checkpoint = { intake: string[]; requirements: Requirement[] };
 const MAX_EXEC_SEC = 600;
 const IMAGES: Record<string, string> = {
 	".png": "image/png",
@@ -153,7 +166,8 @@ export function isLocalTemp(p: string, tmp: string): boolean {
  */
 // tslint:disable-next-line:no-default-export
 export default function registerTaskTools(pi: ExtensionAPI) {
-	let intake: string[] | undefined;
+	const checkpointFile = process.env.PATH_REQUIREMENTS_STATE;
+	let checkpoint = loadTaskState<Checkpoint>(checkpointFile);
 	const initialPass = process.env.PATH_INTAKE_REQUIRED !== "0";
 	const map = registerDependencyMap(pi, async () => {
 		if (CATALOG) {
@@ -177,7 +191,7 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 			throw new Error("Initial scan exceeds the catalog limit");
 		}
 		return paths;
-	}, () => intake);
+	}, () => checkpoint?.intake, process.env.PATH_DEPENDENCY_STATE);
 	// pi saves a long command's output to a local temp file and points the model at it; reads of that file stay local.
 	const isLocal = (p: string) => isLocalTemp(p, tmpdir());
 
@@ -237,9 +251,9 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 		pi.registerTool({
 			name: "path_checkpoint",
 			label: "Open or update the Path checkpoint",
-			description: "Read the brief, catalog, or notes. Use record_intake to save source contents, binding requirements, and deliverable targets at startup. Use write_notes to update the working notes later.",
+			description: "Read the brief, catalog, notes, or requirement rows. Record intake once. Use update_requirement with a stable row ID to change one requirement. Use write_notes for free-form working notes.",
 			parameters: Type.Object({
-				action: Type.Union([Type.Literal("read"), Type.Literal("record_intake"), Type.Literal("write_notes")]),
+				action: Type.Union([Type.Literal("read"), Type.Literal("record_intake"), Type.Literal("write_notes"), Type.Literal("update_requirement")]),
 				sources: Type.Optional(Type.Array(Type.Object({
 					path: Type.String({ minLength: 1, maxLength: 1024 }),
 					contents: Type.String({ minLength: 1, maxLength: 500 }),
@@ -253,12 +267,19 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 					target: Type.String({ minLength: 1, maxLength: 1024 }),
 					expectation: Type.String({ minLength: 1, maxLength: 500 }),
 				}), { minItems: 1, maxItems: 50 })),
-				doc: Type.Optional(Type.Union([Type.Literal("brief"), Type.Literal("catalog"), Type.Literal("notes")])),
+				doc: Type.Optional(Type.Union([Type.Literal("brief"), Type.Literal("catalog"), Type.Literal("notes"), Type.Literal("requirements")])),
 				notes: Type.Optional(Type.String({ maxLength: MAX_NOTES_BYTES })),
+				requirement_id: Type.Optional(Type.String({ pattern: "^R[1-9][0-9]{0,2}$" })),
+				requirement: Type.Optional(Type.String({ minLength: 1, maxLength: 500 })),
+				source: Type.Optional(Type.String({ minLength: 1, maxLength: 500 })),
+				status: Type.Optional(requirementStatus),
+				deliverable: Type.Optional(Type.String({ minLength: 1, maxLength: 1024 })),
+				evidence: Type.Optional(Type.String({ minLength: 1, maxLength: 800 })),
 			}),
 			executionMode: "sequential",
 			async execute(_id, args) {
 				if (args.action === "record_intake") {
+					if (checkpoint) throw new Error("Intake already recorded. Use update_requirement to change a row.");
 					const sources = args.sources ?? [];
 					const { requirements, outputs } = args;
 					if ((!sources.length && !args.source_note?.trim()) ||
@@ -273,13 +294,38 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 						...sources.map(row => `- ${row.path}: ${row.contents}`),
 						...(args.source_note ? [`- ${args.source_note}`] : []),
 						"## Requirement checklist",
-						...requirements.map(row => `- [ ] ${row.requirement} (source: ${row.source})`),
+						"Read the structured requirement rows with path_checkpoint, action read, doc requirements.",
 						"## Deliverables",
 						...outputs.map(row => `- [ ] ${row.target}: ${row.expectation}`),
 					];
 					await writeOp(NOTES, list.join("\n") + "\n");
-					intake = [...new Set(sources.map(row => row.path))];
-					return { content: [{ type: "text", text: "Intake saved. Inspect the dependency map and classify the listed sources before producing deliverables." }], details: undefined };
+					const next: Checkpoint = {
+						intake: [...new Set(sources.map(row => row.path))],
+						requirements: requirements.map((row, index) => ({ ...row, id: `R${index + 1}`, status: "pending" })),
+					};
+					await saveTaskState(checkpointFile, next);
+					checkpoint = next;
+					return { content: [{ type: "text", text: "Intake saved. Read requirements for their IDs. Classify the listed sources in dependency_map before producing deliverables." }], details: undefined };
+				}
+				if (args.action === "update_requirement") {
+					const rows = checkpoint?.requirements ?? [];
+					const current = rows.find(row => row.id === args.requirement_id);
+					if (!checkpoint || !current) throw new Error("Unknown requirement ID. Read requirements for the current IDs.");
+					const requirement = args.requirement?.trim() ?? current.requirement;
+					const source = args.source?.trim() ?? current.source;
+					if (!requirement || !source) throw new Error("Supply a nonempty requirement and source");
+					const target = args.deliverable?.trim() ?? current.deliverable;
+					const changed = requirement !== current.requirement || source !== current.source || target !== current.deliverable;
+					const status = args.status ?? (changed ? "pending" : current.status);
+					const evidence = args.evidence?.trim() || (changed || status === "pending" ? undefined : current.evidence);
+					if (status === "verified" && (!target || !evidence)) {
+						throw new Error("Verified requirements need a saved deliverable location and check evidence");
+					}
+					const update: Requirement = { id: current.id, requirement, source, status, deliverable: target, evidence };
+					const next: Checkpoint = { ...checkpoint, requirements: rows.map(row => row === current ? update : row) };
+					await saveTaskState(checkpointFile, next);
+					checkpoint = next;
+					return { content: [{ type: "text", text: JSON.stringify(update) }], details: undefined };
 				}
 				if (args.action === "write_notes") {
 					if (!args.notes?.trim()) throw new Error("Supply the updated checkpoint notes");
@@ -288,6 +334,11 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 				}
 				const files = { brief: BRIEF, catalog: CATALOG, notes: NOTES };
 				const doc = args.doc ?? "notes";
+				if (doc === "requirements") {
+					const rows = checkpoint?.requirements ?? [];
+					const requirements = args.requirement_id ? rows.filter(row => row.id === args.requirement_id) : rows;
+					return { content: [{ type: "text", text: JSON.stringify({ requirements }) }], details: undefined };
+				}
 				const text = await readFile(files[doc], "utf8");
 				return { content: [{ type: "text", text }], details: undefined };
 			},
@@ -360,7 +411,7 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 
 	if (initialPass && BRIEF && CATALOG && NOTES) {
 		const pending = () => {
-			if (!intake) return "Record the working sources, requirements, and outputs with path_checkpoint action record_intake.";
+			if (!checkpoint) return "Record the working sources, requirements, and outputs with path_checkpoint action record_intake.";
 			if (!map.started()) return "Open dependency_map and classify the intake sources before producing deliverables.";
 			const missing = map.missingIntake();
 			if (missing.length) {
@@ -370,7 +421,7 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 		};
 		const productionTools = new Set(["write", "edit", "solve_schedule", "verify_table", "verify_ifc", "verify_solver_example"]);
 		pi.on("tool_call", (event) => {
-			if (event.toolName === "dependency_map" && event.input.action !== "inspect" && !intake) {
+			if (event.toolName === "dependency_map" && event.input.action !== "inspect" && !checkpoint) {
 				return { block: true, reason: pending() };
 			}
 			if (event.toolName === "solve_schedule" && event.input.action === "schema") return;
@@ -378,7 +429,10 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 			if (reason) return { block: true, reason };
 		});
 		let requestedIntake = false;
+		let handingOff = false;
+		pi.events?.on("path:eocc:handoff", () => { handingOff = true; });
 		pi.on("agent_before_settle", (event) => {
+			if (handingOff) return;
 			const reason = pending();
 			if (!reason || requestedIntake || event.outcome !== "completed") return;
 			requestedIntake = true;
@@ -390,7 +444,7 @@ export default function registerTaskTools(pi: ExtensionAPI) {
 		pi.on("context", (event) => ({
 			messages: event.messages.map((message) => message.role === "compactionSummary" ? {
 				...message,
-				summary: message.summary + "\n\nResume from the Path checkpoint. Call path_checkpoint with action read for the brief and notes separately"
+				summary: message.summary + "\n\nResume from the Path checkpoint. Call path_checkpoint with action read for the brief, requirements, and notes"
 					+ ", then inspect the current deliverable before starting new work.",
 			} : message),
 		}));

@@ -68,6 +68,8 @@ Compare the starter with a source-backed check on `mv-conveyance-study`, `roof-d
 
 ## Research basis
 
+The agent guidance follows a generate, test, critique and recheck loop over the saved artifact. Report the governing source, expected result, observed result and candidate location. Repair the candidate once when time permits and repeat the same check on the revised file. A passing local check covers its declared rule. [CRITIC implementation](https://github.com/microsoft/ProphetNet/blob/5cf70eb41cdaa1d8faa3e1265d95ee5792d49a53/CRITIC/src/program/critic.py#L59) · [LLM-Modulo](https://arxiv.org/abs/2411.14484)
+
 **EXP 3.1 — Artifact feedback and repair.** The agent writes and runs a candidate early. For IFC, it passes the actual emitted file and task-derived class/type requirements to `verify_ifc`. The tool reports EXPRESS errors and counts of objects with measurable geometry when the task environment has IfcOpenShell. The agent uses a failed check to make a focused repair, then reruns the same check. The workflow instruction asks for one repair attempt. The checks cover schema and class geometry. Connectivity and coverage remain separate task-specific measurements.
 
 For a site IFC with an explicitly declared output and DCD_Networks, the completion check reads that final file through the task relay. The checker uses the serve bundle to project building Body geometry into world XY, form each road corridor from its width and centerline, and report positive-area overlaps. Road ends use flat caps. Boundary contact alone is not an overlap. A checker failure includes the road and building IDs so Pi can repair the existing file and run the same check again.

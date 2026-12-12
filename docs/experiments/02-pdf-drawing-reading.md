@@ -64,6 +64,8 @@ Use the PDFs and workbooks in `pre-application-capacity-response` and the raster
 
 ## Research basis
 
+The agent guidance follows LED-BENCH's sequence: search the overview for plausible regions, reread up to two selected regions, and integrate the observations with the whole sheet. Record the object, source region and applicable revision before using a finding. LED-BENCH reports drawing-question accuracy. PLE deliverable quality requires a separate evaluation. [LED-BENCH, Appendix G](https://arxiv.org/html/2610.19571#A7)
+
 | Source | Finding or practice | Path design decision |
 | --- | --- | --- |
 | [OmniDocBench](https://arxiv.org/html/2412.07626v2) | Its evaluation separates text, tables, formulas, layout, and reading order. A correct string can still lose its place or meaning in the document. | Return PDF text with page provenance and retain a visual view for checking table associations and footnotes. |

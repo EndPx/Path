@@ -1,5 +1,6 @@
 import { Type, type Static } from "typebox";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { loadTaskState, saveTaskState } from "./task-state.ts";
 
 const MAX_ROUNDS = 8;
 const id = Type.String({ minLength: 1, maxLength: 100 });
@@ -37,19 +38,37 @@ const parameters = Type.Object({
 	reason: Type.Optional(Type.Union([Type.Literal("sufficient_evidence"), Type.Literal("no_progress"), Type.Literal("budget")])),
 });
 
+type Revision = { node: string; previous: string; current: string | undefined };
+type Snapshot = {
+	files: [string, Static<typeof status>][];
+	inventoryUnavailable: boolean;
+	nodes: [string, Static<typeof node>][];
+	links: [string, Static<typeof link>][];
+	pending: string[];
+	reviewed: [string, Static<typeof outputReview>][];
+	revisions: Revision[];
+	rounds: number;
+	stop?: Static<typeof parameters>["reason"];
+};
+
 export function registerDependencyMap(
 	pi: ExtensionAPI, inventory: () => Promise<string[]>, intakeSources: () => string[] | undefined = () => undefined,
+	stateFile?: string,
 ) {
-	// A Pi subprocess handles a single task. The tool survives context compaction.
-	let files: Map<string, Static<typeof status>> | undefined;
-	let inventoryUnavailable = false;
-	let nodes = new Map<string, Static<typeof node>>();
-	let links = new Map<string, Static<typeof link>>();
-	let pending = new Set<string>();
-	let reviewed = new Map<string, Static<typeof outputReview>>();
-	const revisions: { node: string; previous: string; current: string | undefined }[] = [];
-	let rounds = 0;
-	let stop: string | undefined;
+	const saved = loadTaskState<Snapshot>(stateFile);
+	let files = saved ? new Map(saved.files) : undefined;
+	let inventoryUnavailable = saved?.inventoryUnavailable ?? false;
+	let nodes = new Map(saved?.nodes);
+	let links = new Map(saved?.links);
+	let pending = new Set(saved?.pending);
+	let reviewed = new Map(saved?.reviewed);
+	let revisions = saved?.revisions ?? [];
+	let rounds = saved?.rounds ?? 0;
+	let stop = saved?.stop;
+	const persist = (changes: Partial<Snapshot>) => saveTaskState<Snapshot>(stateFile, {
+		files: [...(files ?? [])], inventoryUnavailable, nodes: [...nodes], links: [...links],
+		pending: [...pending], reviewed: [...reviewed], revisions, rounds, stop, ...changes,
+	});
 	const missingIntake = () => {
 		const classified = new Set([...nodes.values()]
 			.filter(n => (n.status === "needs_reference" && n.question?.trim()) ||
@@ -84,12 +103,17 @@ export function registerDependencyMap(
 		async execute(_id, args, signal) {
 			if (signal?.aborted) throw new Error("Operation aborted");
 			if (!files) {
+				let initialFiles: Snapshot["files"] = [];
+				let unavailable = false;
 				try {
-					files = new Map((await inventory()).map(p => [p, "uninspected"]));
+					initialFiles = (await inventory()).map(p => [p, "uninspected"]);
 				} catch {
-					files = new Map();
-					inventoryUnavailable = true;
+					unavailable = true;
 				}
+				if (signal?.aborted) throw new Error("Operation aborted");
+				await persist({ files: initialFiles, inventoryUnavailable: unavailable });
+				files = new Map(initialFiles);
+				inventoryUnavailable = unavailable;
 			}
 			if (signal?.aborted) throw new Error("Operation aborted");
 			if (args.action === "inspect") {
@@ -104,7 +128,10 @@ export function registerDependencyMap(
 				if (!stop && args.reason === "sufficient_evidence" && pending.size) {
 					throw new Error("Reopen pending outputs and record their evidence before closing with sufficient_evidence");
 				}
-				stop ??= args.reason;
+				if (!stop) {
+					await persist({ stop: args.reason });
+					stop = args.reason;
+				}
 				return result(summary());
 			}
 			if (stop) return result(summary());
@@ -192,17 +219,28 @@ export function registerDependencyMap(
 				before.size === after.size && [...before].every(([key, val]) => canonical(val) === canonical(after.get(key)));
 			if (same(files, nextFiles) && same(nodes, nextNodes) && same(links, nextLinks) &&
 					pending.size === nextPending.size && [...pending].every(v => nextPending.has(v))) {
-				if (!missingIntake().length) stop = "no_progress";
+				if (!missingIntake().length) {
+					await persist({ stop: "no_progress" });
+					stop = "no_progress";
+				}
 				return result(summary());
 			}
 			const updatingIntake = missingIntake().length > 0;
+			const nextRounds = rounds + (updatingIntake ? 0 : 1);
+			const nextStop = nextRounds >= MAX_ROUNDS ? "budget" : undefined;
+			const nextRevisions = [...revisions, ...newRevisions];
+			await persist({
+				files: [...nextFiles], nodes: [...nextNodes], links: [...nextLinks], pending: [...nextPending],
+				reviewed: [...nextReviewed], revisions: nextRevisions, rounds: nextRounds, stop: nextStop,
+			});
 			files = nextFiles;
 			nodes = nextNodes;
 			links = nextLinks;
 			pending = nextPending;
 			reviewed = nextReviewed;
-			revisions.push(...newRevisions);
-			if (!updatingIntake && ++rounds >= MAX_ROUNDS) stop = "budget";
+			revisions = nextRevisions;
+			rounds = nextRounds;
+			stop = nextStop;
 			return result(summary());
 		},
 	});
