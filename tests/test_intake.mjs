@@ -25,7 +25,7 @@ function extension() {
 		on(event, handler) { hooks.set(event, handler); },
 	});
 	return {
-		call: (toolName, args) => tools.get(toolName).execute("fixture", args),
+		call: (toolName, args, ctx) => tools.get(toolName).execute("fixture", args, undefined, undefined, ctx),
 		gate: (toolName, input = {}) => hooks.get("tool_call")?.({ toolName, input }),
 		settle: () => hooks.get("agent_before_settle")?.({
 			outcome: "completed", context: { canContinue: false },
@@ -36,6 +36,27 @@ function extension() {
 const requirement = [{ requirement: "Use issued durations", source: "brief" }];
 const outputs = [{ target: "output/schedule.csv", expectation: "One row per activity" }];
 const data = result => JSON.parse(result.content[0].text);
+
+function investigator(excerpt, reply) {
+	const reads = [], requests = [];
+	return {
+		reads, requests,
+		model: { id: "synthetic", api: "openai-completions", input: ["text"] },
+		async executeTool(name, args) {
+			reads.push({ name, args });
+			return { isError: false, result: { content: [{ type: "text", text: excerpt }] } };
+		},
+		modelRegistry: {
+			streamSimple(model, context) {
+				requests.push({ model, context });
+				return { result: async () => ({
+					stopReason: "stop", usage: { input: 190, output: 40, cacheRead: 0, cacheWrite: 0 },
+					content: [{ type: "text", text: JSON.stringify(reply) }],
+				}) };
+			},
+		},
+	};
+}
 
 try {
 	await test("startup gates execution until EXP 1 records inputs and EXP 4 classifies them", async () => {
@@ -187,6 +208,70 @@ try {
 		await assert.rejects(third.call("dependency_map", { action: "finish", reason: "sufficient_evidence" }), /pending outputs/);
 		await third.call("dependency_map", { action: "finish", reason: "budget" });
 		assert.equal((await inspect(extension())).stop, "budget");
+	});
+
+	await test("a bounded investigation survives reset, and recording applies its evidence exactly once", async () => {
+		await Promise.all([process.env.PATH_REQUIREMENTS_STATE, process.env.PATH_DEPENDENCY_STATE].map(p => rm(p, { force: true })));
+		const source = "/app/issued.txt";
+		await writeFile(process.env.PATH_INPUT_CATALOG, JSON.stringify({
+			status: "ok", files: ["/app/schedule.xlsx", source],
+		}));
+		const agent = extension();
+		await agent.call("path_checkpoint", {
+			action: "record_intake", requirements: requirement, outputs,
+			sources: [{ path: "/app/schedule.xlsx", contents: "Activities" }],
+		});
+		const question = { id: "cranes", path: "/app/schedule.xlsx", location: "Activities A2",
+			status: "needs_reference", question: "How many cranes are available?", affectedOutputs: ["output/schedule.csv"] };
+		await agent.call("dependency_map", { action: "record", nodes: [question] });
+		const child = investigator("Scope: east wing. Issued crane limit: one crane. Revision B.", {
+			status: "resolved", candidate: 1, location: "Table 3, row East", scope: "east wing",
+			revision: "B", evidence: "Issued crane limit: one crane", finding: "Use one crane in the east wing",
+		});
+		await assert.rejects(agent.call("investigate_reference", {
+			node_id: "cranes", candidates: [{ path: "/app/not-in-catalog.txt" }],
+		}, child), /inventory/);
+		assert.equal(child.reads.length, 0);
+		const proposal = data(await agent.call("investigate_reference", {
+			node_id: "cranes", candidates: [{ path: source }],
+		}, child));
+		assert.equal(child.reads.length, 1);
+		assert.equal(child.reads[0].name, "read");
+		assert.equal(child.requests.length, 1);
+		assert.equal(child.requests[0].context.messages.length, 1);
+		assert.equal(child.requests[0].context.tools, undefined);
+		assert.match(JSON.stringify(child.requests[0].context.messages), /How many cranes/);
+		assert.equal(data(await agent.call("dependency_map", { action: "inspect", node: "cranes" })).node.status, "needs_reference");
+		const resumed = extension();
+		const before = data(await resumed.call("dependency_map", { action: "inspect" }));
+		assert.equal(before.pending_investigations[0].id, proposal.id);
+		await assert.rejects(resumed.call("dependency_map", {
+			action: "finish", reason: "sufficient_evidence",
+		}), /pending investigations/);
+		await resumed.call("record_findings", { investigation_id: proposal.id, tier: 2 });
+		const again = extension();
+		const after = data(await again.call("dependency_map", { action: "inspect", node: "cranes" }));
+		assert.equal(after.node.status, "understood");
+		assert.match(after.node.evidence, /issued\.txt.*one crane/);
+		assert.deepEqual(after.pending_outputs, ["output/schedule.csv"]);
+		assert.equal(after.pending_investigations.length, 0);
+		assert.equal(after.links[0].dependent, "cranes");
+		assert.equal(data(await again.call("record_findings", { investigation_id: proposal.id, tier: 2 })).already_recorded, true);
+		assert.equal(data(await again.call("dependency_map", { action: "inspect" })).rounds, after.rounds);
+
+		const second = { ...question, id: "other-cranes", question: "What is the backup crane limit?" };
+		await again.call("dependency_map", { action: "record", nodes: [second] });
+		const unsupported = investigator("Only one crane is issued.", {
+			status: "resolved", candidate: 1, location: "Table 3", evidence: "A second crane is issued", finding: "Two cranes",
+		});
+		await assert.rejects(again.call("investigate_reference", {
+			node_id: "other-cranes", candidates: [{ path: source }],
+		}, unsupported), /not found/);
+		const stale = data(await again.call("investigate_reference", {
+			node_id: "other-cranes", candidates: [{ path: source }],
+		}, child));
+		await again.call("dependency_map", { action: "record", nodes: [{ ...second, question: "Which document supersedes the limit?" }] });
+		await assert.rejects(again.call("record_findings", { investigation_id: stale.id, tier: 2 }), /changed/);
 	});
 } finally {
 	await Promise.all(["brief.md", "catalog.json", "work-notes.md", "requirements.json", "dependency.json"]

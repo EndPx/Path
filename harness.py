@@ -273,6 +273,13 @@ class Run:
       event: Decoded JSON event dictionary from Pi's stdout stream.
     """
     kind, message = event.get("type"), event.get("message") or {}
+    if kind == "exp4_investigation_usage":
+      input_tokens, output_tokens, cache = event["input"], event["output"], event["cache"]
+      await self.session.usage(self.model, input_tokens=input_tokens, output_tokens=output_tokens, cache_read_tokens=cache)
+      await self.session.log(
+          f"pi: EXP 4 investigation stop={event['status']} input={input_tokens} output={output_tokens} cached={cache}"
+      )
+      return
     if kind == "eocc_start":
       self.eocc_active = True
       self.compactions += 1

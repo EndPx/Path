@@ -66,12 +66,11 @@ The branch stores `dependency_map` in private scratch for the current task and r
 
 ### Investigate a reference in a focused context
 
-Proposed Context Folding variant with two EXP 4 operations:
+1. `investigate_reference` takes one open `node_id` and up to three exact paths from the task inventory. Candidates can specify a PDF page or crop and a starting line in text. Path uses the existing read-only file or document tool to obtain bounded excerpts or views. One call to the active model receives a separate system prompt and those sources, without the main conversation or any callable tools. A resolved text finding must contain a quote from its selected excerpt. An image view requires a model that accepts image input.
+2. `dependency_map inspect` exposes the saved proposal under `pending_investigations`. The proposal and its ID survive an EoCC reset. Review the scope, revision and evidence before applying it.
+3. `record_findings` takes the saved `investigation_id` and an origin tier if required. It adds the evidence region and a prerequisite link when resolved, and marks dependent output reviews as pending. Unresolved or conflicting results keep the question open. Recording is idempotent and a changed question requires a fresh investigation.
 
-1. `investigate_reference` takes one open question ID, the originating object or region, the known scope and candidate source locations. It starts a short read-only investigation with access to the current task files.
-2. `record_findings` returns the source path and location, applicable scope and revision, the finding, unresolved conflicts, and proposed dependency and output-review updates. The main conversation validates and applies the changes through `dependency_map`.
-
-The shared snapshot supports this workflow and preserves the parent map. These two operations describe a later experiment. The implemented tools are `inspect`, `record`, and `finish`. FoldGRPO from the paper is a training method. A runtime-only implementation can evaluate the two operations using the existing model. [Context Folding paper](https://proceedings.mlr.press/v306/sun26x.html) · [FoldAgent runtime](https://github.com/sunnweiwei/FoldAgent/blob/main/agents/fold_agent.py)
+Each investigation uses at most one extra model call, and its token usage is reported separately. The task-local snapshot stores the finding and its source pointers. The agent continues to use `inspect`, `record`, and `finish` for regular map work. This runtime adaptation borrows the focused-subtask and result-return pattern. It uses the existing model without training a FoldGRPO policy. [Context Folding paper](https://proceedings.mlr.press/v306/sun26x.html) · [FoldAgent runtime](https://github.com/sunnweiwei/FoldAgent/blob/main/agents/fold_agent.py)
 
 ### Comparison plan
 
